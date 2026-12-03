@@ -1,0 +1,13 @@
+# binaries
+verify
+exact_ref
+sketch_intervals
+compare_traces
+cauchy_sketch
+*.o
+*.exe
+
+# results and downloads
+resultados/
+*.pcap.gz
+*.bin
