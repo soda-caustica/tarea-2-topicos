@@ -5,16 +5,17 @@
 #include "exact.h"
 #include <cstdio>
 #include <cstdlib>
+#include <iostream>
 #include <unordered_map>
 
 int main(int argc, char** argv) {
     if (argc < 3) {
-        fprintf(stderr, "uso: %s <traza.bin> <T_segundos> [max_paquetes]\n", argv[0]);
+        std::cerr << "uso: " << argv[0] << " <traza.bin> <T_segundos> [max_paquetes]\n";
         return 1;
     }
     FILE* f = fopen(argv[1], "rb");
     if (!f) {
-        perror("fopen");
+        std::cerr << "Error: no se pudo abrir " << argv[1] << "\n";
         return 1;
     }
     long long T = atoll(argv[2]);
@@ -23,7 +24,7 @@ int main(int argc, char** argv) {
 
     Record r;
     if (fread(&r, sizeof(Record), 1, f) != 1) {
-        fprintf(stderr, "traza vacia\n");
+        std::cerr << "Error: traza vacia\n";
         return 1;
     }
     uint64_t t0 = r.ts_us;

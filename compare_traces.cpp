@@ -7,11 +7,12 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cmath>
+#include <iostream>
 
 static void procesar(const char* path, CauchySketch& sk, int B, long long& N, long long& packs, long long& ups) {
     FILE* f = fopen(path, "rb");
     if (!f) {
-        perror(path);
+        std::cerr << "Error: no se pudo abrir " << path << "\n";
         exit(1);
     }
     SimpleCache cache;
@@ -29,7 +30,7 @@ static void procesar(const char* path, CauchySketch& sk, int B, long long& N, lo
 
 int main(int argc, char** argv) {
     if (argc < 6) {
-        fprintf(stderr, "uso: %s <trazaA.bin> <trazaB.bin> <k> <sigma> <B>\n", argv[0]);
+        std::cerr << "uso: " << argv[0] << " <trazaA.bin> <trazaB.bin> <k> <sigma> <B>\n";
         return 1;
     }
     int k = atoi(argv[3]);
@@ -50,7 +51,7 @@ int main(int argc, char** argv) {
     printf("NA,NB,Lhat,abs_diff_N,rhat\n");
     printf("%lld,%lld,%.6f,%lld,%.6f\n", NA, NB, L, diff, r);
     if (packs > 0) {
-        fprintf(stderr, "phiB=%.6f\n", (double)ups / (double)packs);
+        std::cerr << "phiB=" << (double)ups / (double)packs << "\n";
     }
     return 0;
 }

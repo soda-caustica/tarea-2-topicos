@@ -5,7 +5,7 @@
 #include <unordered_map>
 #include <vector>
 #include <algorithm>
-#include <cinttypes>
+#include <iostream>
 
 struct Stats {
     long long countA;
@@ -14,13 +14,17 @@ struct Stats {
 
 int main(int argc, char** argv) {
     if (argc < 4) {
-        fprintf(stderr, "uso: %s <trazaA.bin> <trazaB.bin> <topN>\n", argv[0]);
+        std::cerr << "uso: " << argv[0] << " <trazaA.bin> <trazaB.bin> <topN>\n";
         return 1;
     }
     FILE* fA = fopen(argv[1], "rb");
     FILE* fB = fopen(argv[2], "rb");
-    if (!fA || !fB) {
-        perror("fopen");
+    if (!fA) {
+        std::cerr << "Error: no se pudo abrir " << argv[1] << "\n";
+        return 1;
+    }
+    if (!fB) {
+        std::cerr << "Error: no se pudo abrir " << argv[2] << "\n";
         return 1;
     }
     int topN = atoi(argv[3]);

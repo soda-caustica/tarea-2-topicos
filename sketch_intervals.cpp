@@ -9,15 +9,16 @@
 #include "cache.h"
 #include <cstdio>
 #include <cstdlib>
+#include <iostream>
 
 int main(int argc, char** argv) {
     if (argc < 6) {
-        fprintf(stderr, "uso: %s <traza.bin> <T_seg> <k> <sigma> <B> [max_paquetes] [cerrar_ultimo]\n", argv[0]);
+        std::cerr << "uso: " << argv[0] << " <traza.bin> <T_seg> <k> <sigma> <B> [max_paquetes] [cerrar_ultimo]\n";
         return 1;
     }
     FILE* f = fopen(argv[1], "rb");
     if (!f) {
-        perror("fopen");
+        std::cerr << "Error: no se pudo abrir " << argv[1] << "\n";
         return 1;
     }
     long long T = atoll(argv[2]);
@@ -30,7 +31,7 @@ int main(int argc, char** argv) {
 
     Record r;
     if (fread(&r, sizeof(Record), 1, f) != 1) {
-        fprintf(stderr, "traza vacia\n");
+        std::cerr << "Error: traza vacia\n";
         return 1;
     }
     uint64_t t0 = r.ts_us;
@@ -83,8 +84,9 @@ int main(int argc, char** argv) {
 
     fclose(f);
     if (packets_total > 0) {
-        fprintf(stderr, "paquetes=%lld actualizaciones=%lld phiB=%.6f\n",
-                packets_total, updates_total, (double)updates_total / (double)packets_total);
+        std::cerr << "paquetes=" << packets_total
+                  << " actualizaciones=" << updates_total
+                  << " phiB=" << (double)updates_total / (double)packets_total << "\n";
     }
     return 0;
 }
