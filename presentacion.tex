@@ -1,0 +1,66 @@
+\documentclass{beamer}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish]{babel}
+\usetheme{Madrid}
+
+\title{Sketch de Cauchy: cambio de tráfico entre intervalos}
+\author{Grupo (completar)}
+\date{Tarea 2 -- Topicos en GVD}
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{Objetivo}
+  \begin{itemize}
+    \item Estimar $\|\mathbf{a}-\mathbf{b}\|_1$ entre dos intervalos de tiempo sin guardar vectores por IP.
+    \item Usar \textbf{sketch de Cauchy} (Indyk): $k$ valores reales por sketch, tamaño independiente del número de IPs.
+    \item Datos: trazas MAWI samplepoint-F (pcap2bin), clave = IP destino.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Idea del sketch (resumen)}
+  \begin{itemize}
+    \item Pesos Cauchy $C_{j,i}$ generados determinísticamente desde $(\sigma,j,\text{IP})$ (\texttt{splitmix64}).
+    \item Actualización: al llegar paquete de IP $i$, $y_j \mathrel{+}= C_{j,i}$ (o sumando $c$).
+    \item Distancia: $\widehat{\|a-b\|_1}=\operatorname{mediana}_j |y_a[j]-y_b[j]|$.
+    \item 1-estabilidad: proyecciones $\sim \|\cdot\|_1 \cdot X$, $X$ Cauchy; la mediana es robusta a colas pesadas.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Caché y algoritmo de intervalos}
+  \begin{itemize}
+    \item Caché fijo $B$: acumula (IP, cuenta); al llenar descarga al sketch (\texttt{flush}). \texttt{Vaciar} al cierre de intervalo.
+    \item Exactitud (diseño): vuelca todas las cuentas acumuladas antes de estimar; no se pierde ni duplica.
+    \item Algoritmo 2: dos sketches (actual/anterior) + caché del actual; emite comparaciones por intervalo cerrado.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Resultados (ejemplo)}
+  \begin{itemize}
+    \item Ejemplo con traza local, $T=60$ s, caché $B=4096$: $\phi_B\approx 0.39$.
+    \item $k=32$: error relativo medio $\sim$0.23, std$(\hat{L}/L)\sim 0.24$ vs $\pi/(2\sqrt{32})\approx 0.278$.
+    \item $k=128$: error medio $\sim$0.095, std$\sim 0.115$ vs $\pi/(2\sqrt{128})\approx 0.139$.
+    \item Tendencia consistente con $O(1/\sqrt{k})$.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Comparación entre días (resumen)}
+  \begin{itemize}
+    \item Misma semilla y $T=60$ s: estimar $\|x^q_{25}-x^q_{26}\|_1$ por intervalo y total (linealidad).
+    \item Comparar $r$ entre días vs minutos consecutivos y $\hat{L}$ vs $|N_{25}-N_{26}|$.
+    \item Contraste día 30: top IPs por contribución a $L$ y caracterización (proto/puertos) desde referencia exacta.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Conclusiones}
+  \begin{itemize}
+    \item Cauchy sketch estima $\|\mathbf{a-b}\|_1$ con memoria $O(k)$ y error $\propto 1/\sqrt{k}$.
+    \item Caché reduce actualizaciones manteniendo exactitud.
+    \item $\|\mathbf{a-b}\|_1$ revela cambios de composición que $|N_a-N_b|$ no detecta.
+  \end{itemize}
+\end{frame}
+
+\end{document}

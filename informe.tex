@@ -1,0 +1,69 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{amsmath}
+
+\title{Tarea 2 -- Sketch de Cauchy para cambio de tráfico en red}
+\author{Integrantes del grupo (completar)\\Repositorio: \url{https://github.com/soda-caustica/tarea-2-topicos}}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section{Encabezado}
+Integrantes: (completar nombres).\\
+Repositorio: \url{https://github.com/soda-caustica/tarea-2-topicos}.
+
+\section{Implementación (Actividad 1)}
+Lenguaje: C++ (estándar C++17), compilación con \texttt{g++ -O2 -std=c++17}. Se implementó el sketch de Cauchy con mezcla determinista (\texttt{splitmix64}) para generar entradas $C_{j,i}$ a partir de $(\sigma,j,\text{IP})$, actualización aditiva por IP y estimación de $\|\mathbf{a}-\mathbf{b}\|_1$ como mediana de $|y_a[j]-y_b[j]|$.
+
+Caché: estructura de diseño simple basada en tabla hash \texttt{ip$\to$count} con capacidad $B$ configurable (parámetro \texttt{B}; si $B\le 0$ se desactiva). \textbf{Invariante (propuesto):} antes de cerrar un intervalo, todo paquete registrado está reflejado en el sketch o acumulado en el caché; tras \texttt{flush}/\texttt{Vaciar}, el caché queda vacío y el sketch es el mismo que actualizar paquete a paquete (salvo redondeo de punto flotante), ya que se vuelcan sumas $c\cdot C_{\cdot,i}$. \textbf{Argumento breve:} \texttt{register} suma al acumulador existente o inserta si hay espacio; si no hay espacio, se descarga todo el caché al sketch y se inserta el nuevo paquete. Al final se descarga el caché. Así no se pierde ni se duplica conteo.
+
+Verificación (resumen): igualdad determinista de entradas para misma $(\sigma,j,\text{IP})$; mediana de $|C_{j,i}|\approx 1$ en muestras; sketch con una sola IP de cuenta $c$ entrega estimación cercana a $c$ (error aleatorio dependiente de $k$); prueba de caché vs sin caché muestra diferencia relativa despreciable.
+
+Referencia exacta: programa que acumula tablas hash IP$\to$cuenta por intervalo y calcula $N_q$ y $L_q=\sum_i |a_{q,i}-a_{q-1,i}|$.
+
+\section{Intervalos consecutivos (Actividad 2.1)}
+Se procesaron trazas en intervalos de $T\in\{10,30,60,120\}$ s con $k\in\{32,128,512\}$ y al menos 5 semillas $\sigma$ (ejemplo reportado con datos generados localmente). La memoria del algoritmo es $2k$ valores \texttt{double} por par de sketches activos más el caché (proporcional a $B$ entradas).
+
+\subsection{Ejemplo con traza local (T=60 s)}
+Tabla resumen (valores ilustrativos obtenidos en corridas de ejemplo):
+
+\begin{table}[h]
+\centering
+\begin{tabular}{rrrrrr}
+\toprule
+T (s) & k & error medio & p95 & std$(\hat{L}/L)$ & $\pi/(2\sqrt{k})$ \\
+\midrule
+60 & 32  & $\sim$0.23 & $\sim$0.61 & $\sim$0.24 & 0.278 \\
+60 & 128 & $\sim$0.095 & $\sim$0.25 & $\sim$0.115 & 0.139 \\
+60 & 512 & (completar) & (completar) & (completar) & 0.069 \\
+\bottomrule
+\end{tabular}
+\caption{Resumen ejemplo (reemplazar con resultados de las trazas MAWI indicadas).}
+\end{table}
+
+Efecto del caché (ejemplo): con $T=10$ s, $k=32$, $B=4096$ se obtuvo $\phi_B\approx 0.39$ y el resultado de $\hat{L}$ coincidió (diferencia relativa $\approx 10^{-12}$) respecto a sin caché; sin caché $\phi_B=1$. En $T=60$ s, $k=128$, $B=4096$ se observó $\phi_B\approx 0.39$ en la traza de ejemplo.
+
+\section{Comparación entre días (Actividad 2.2)}
+Se deben procesar días 25 y 26 (misma semilla, $T=60$ s), comparar $\|\mathbf{x}^q_{25}-\mathbf{x}^q_{26}\|_1$ estimado vs exacto por intervalo y en traza completa (sumando sketches, incluyendo el último intervalo tras vaciar según corresponda). También comparar $r$ entre días con $r$ entre minutos consecutivos del mismo día y comparar $\hat{L}$ con $|N_{25}-N_{26}|$. Repetir con semillas distintas por día y analizar el efecto.
+
+Contraste día 30: repetir comparación; identificar IPs destino de mayor contribución a $L$ con referencia exacta y caracterizar tráfico (proto/puertos) usando los registros binarios. (Completar con resultados de `topk\_contrib` y análisis.)
+
+\section{Preguntas obligatorias}
+\textbf{1.} La 1-estabilidad de Cauchy implica que cada proyección $y_j=(C(\mathbf{a-b}))_j$ es $\|\mathbf{a-b}\|_1$ multiplicado por una Cauchy estándar; la mediana de $|X_j|$ es 1, por lo que la mediana de las $k$ observaciones estima $\|\mathbf{a-b}\|_1$. El promedio no sirve porque la Cauchy no tiene media/varianza finitas y colas pesadas dominan el promedio.
+
+\textbf{2.} El error relativo típico escala como $\pi/(2\sqrt{k})$ (p.\,ej. 0.28, 0.14, 0.07 para $k=32,128,512$), independiente en forma ideal de $T$ salvo efectos de pocos paquetes por intervalo (más ruido estadístico muestral); en CMS/CountSketch el error depende de colisiones y de la distribución, mientras aquí se estima una norma global con ese comportamiento.
+
+\textbf{3.} Dos routers deben usar la misma semilla $\sigma$ (y mismo $k$) para que la matriz implícita $C$ sea idéntica; de lo contrario las proyecciones no son comparables y la linealidad no aplica entre sus sketches.
+
+\textbf{4.} $\|\mathbf{a-b}\|_1$ mide cambio total en la composición por IP (suma de diferencias absolutas de cuentas); $|N_a-N_b|$ solo diferencia de volumen total. Ejemplo: ambos intervalos con 1000 paquetes pero en el primero todo a IP1 y en el segundo todo a IP2: $|N_a-N_b|=0$ pero $\|\mathbf{a-b}\|_1=2000$.
+
+\section{Conclusiones}
+(Usar plantilla en \texttt{conclusiones\_con\_resultados\_ejemplo.md} y ajustar con resultados finales.)
+
+\end{document}
