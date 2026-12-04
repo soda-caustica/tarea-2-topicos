@@ -66,10 +66,11 @@ def main():
     os.makedirs(args.outdir, exist_ok=True)
 
     if args.trace26 != "":
-        print("=== Actividad 2.1 sobre trace26 ===")
+        print("=== Procesando trace26 ===")
         Ts = [10, 30, 60, 120]
         ks = [32, 128, 512]
         semillas = [1, 2, 3, 4, 5]
+        resumen_rows = []
         for T in Ts:
             ex = os.path.join(args.outdir, f"exact_T{T}.csv")
             if not os.path.exists(ex):
@@ -77,6 +78,7 @@ def main():
                     subprocess.check_call(["./exact_ref", args.trace26, str(T)], stdout=fout)
             with open(os.path.join(args.outdir, f"tabla_T{T}.txt"), "w") as tf:
                 for k in ks:
+                    errs = []
                     for s in semillas:
                         sk = os.path.join(args.outdir, f"sk_T{T}_k{k}_s{s}.csv")
                         with open(sk, "w") as fout:
@@ -87,12 +89,24 @@ def main():
                             )
                         n, em, ep, sd = resumen_error(ex, sk)
                         teor = math.pi / (2.0 * math.sqrt(k))
+                        errs.append((em, ep, sd))
                         tf.write(f"T={T} k={k} s={s} n={n} err_media={em:.6f} p95={ep:.6f} stdLhL={sd:.6f} pi2sqrtk={teor:.6f}\n")
+                    # promedio sobre semillas
+                    if len(errs) > 0:
+                        em_m = sum(e[0] for e in errs) / len(errs)
+                        ep_m = sum(e[1] for e in errs) / len(errs)
+                        sd_m = sum(e[2] for e in errs) / len(errs)
+                        resumen_rows.append((T, k, em_m, ep_m, sd_m, math.pi / (2.0 * math.sqrt(k))))
                 tf.flush()
             print("hecho T=", T)
+        # tabla resumen CSV
+        with open(os.path.join(args.outdir, "resumen_act21.csv"), "w") as rf:
+            rf.write("T,k,error_medio,p95,std_Lhat_L,pi_2sqrtk\n")
+            for r in resumen_rows:
+                rf.write(f"{r[0]},{r[1]},{r[2]:.6f},{r[3]:.6f},{r[4]:.6f},{r[5]:.6f}\n")
 
     if args.trace25 != "" and args.trace26 != "":
-        print("=== Actividad 2.2: trace25 vs trace26 (T=60) ===")
+        print("=== Comparacion trace25 vs trace26 (T=60) ===")
         T = 60
         ex25 = os.path.join(args.outdir, "exact25_T60.csv")
         ex26 = os.path.join(args.outdir, "exact26_T60.csv")
