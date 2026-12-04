@@ -1,36 +1,40 @@
 #include "cauchy.h"
 #include "cache.h"
 #include <iostream>
+#include <cstdio>
 #include <vector>
 #include <cmath>
 #include <algorithm>
 
 int main() {
-    // 1) check same (sigma,j,ip) gives same value
+    // 1) Valores de referencia del enunciado para Entrada(42,j,192.168.0.1).
+    uint32_t ip_ref = 0xC0A80001u;
+    printf("Entrada(42,1,192.168.0.1) = %.9f\n", cauchy_entry(42, 1, ip_ref));
+    printf("Entrada(42,2,192.168.0.1) = %.9f\n", cauchy_entry(42, 2, ip_ref));
+    printf("Entrada(42,3,192.168.0.1) = %.9f\n", cauchy_entry(42, 3, ip_ref));
+
+    // 2) misma (sigma,j,ip) entrega siempre el mismo valor
     uint64_t sigma = 42;
-    uint32_t ip = 3232235521u; // example
+    uint32_t ip = 3232235521u;
     double v1 = cauchy_entry(sigma, 5, ip);
     double v2 = cauchy_entry(sigma, 5, ip);
-    if (v1 == v2) {
-        std::cout << "OK: same entry gives same value\n";
-    } else {
-        std::cout << "FAIL: same entry differs\n";
-    }
+    std::cout << (v1 == v2 ? "OK: misma entrada entrega el mismo valor\n"
+                          : "FAIL: la misma entrada difiere\n");
 
-    // 2) median(|Cji|) approx 1 over some samples
-    int samples = 200000;
+    // 3) mediana(|Cji|) ~ 1 sobre 1.000.000 de entradas
+    int samples = 1000000;
     std::vector<double> absvals;
     absvals.reserve(samples);
     for (int i = 0; i < samples; i++) {
         uint32_t ipi = (uint32_t)(i * 1234567u + 7u);
-        double e = cauchy_entry(123, (i % 64), ipi);
+        double e = cauchy_entry(123, (i % 512) + 1, ipi);
         double ae = e < 0 ? -e : e;
         absvals.push_back(ae);
     }
     int mid = absvals.size() / 2;
     std::nth_element(absvals.begin(), absvals.begin() + mid, absvals.end());
     double med = absvals[mid];
-    std::cout << "median(|Cji|) over " << samples << " = " << med << "\n";
+    std::cout << "median(|Cji|) sobre " << samples << " entradas = " << med << "\n";
 
     // 3) single IP count c => estimate ~= c (against empty)
     int k = 256;

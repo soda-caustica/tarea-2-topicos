@@ -1,12 +1,18 @@
 # binaries
 verify
+trace_info
+distinct_dst
 exact_ref
 sketch_intervals
 compare_traces
+compare_intervals
+exact_compare
 top_contributors
 cauchy_sketch
 *.o
 *.exe
+__pycache__/
+*.pyc
 
 # results and downloads
 resultados/

@@ -10,22 +10,14 @@ uint64_t splitmix64(uint64_t x) {
     return x;
 }
 
+// Entrada(sigma, j, ip) del Algoritmo 1, con j = 1..k.
 double cauchy_entry(uint64_t sigma, int j, uint32_t ip) {
-    uint64_t z = sigma;
-    z = z ^ ((uint64_t)(j + 1) * 0x9E3779B97F4A7C15ULL);
-    z = splitmix64(z);
-    z = z ^ (uint64_t)ip;
-    z = splitmix64(z);
-    const double inv2_64 = 5.421010862427522e-20;
-    double u = ((double)z + 0.5) * inv2_64;
-    if (u <= 0.0) {
-        u = 1e-18;
-    }
-    if (u >= 1.0) {
-        u = 1.0 - 1e-18;
-    }
-    double val = tan(3.14159265358979323846 * (u - 0.5));
-    return val;
+    uint64_t s = splitmix64(sigma);
+    uint64_t g = splitmix64(s ^ (uint64_t)j);
+    uint64_t h = splitmix64(g ^ (uint64_t)ip);
+    const double inv2_52 = 2.220446049250313e-16;
+    double u = ((double)(h >> 12) + 0.5) * inv2_52;
+    return tan(3.14159265358979323846 * (u - 0.5));
 }
 
 CauchySketch::CauchySketch() {
@@ -50,9 +42,9 @@ void CauchySketch::update(uint32_t ip, long long c) {
         return;
     }
     double cd = (double)c;
-    for (int j = 0; j < k; j++) {
+    for (int j = 1; j <= k; j++) {
         double cj = cauchy_entry(sigma, j, ip);
-        y[j] = y[j] + cd * cj;
+        y[j - 1] = y[j - 1] + cd * cj;
     }
 }
 
