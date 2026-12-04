@@ -1,47 +1,56 @@
 #!/usr/bin/env bash
-# Ejecuta una demostracion de los experimentos sobre una traza binaria de pcap2bin.
-# La ruta se puede cambiar con:  TRACE=/ruta/traza.bin ./reproducir.sh
-# Los tiempos de ejecucion son aproximados y dependen del computador.
+# Reproduce todos los experimentos del informe y genera las figuras/tablas.
+#
+# Requisitos:
+#   - g++ con C++17
+#   - python3 con matplotlib (para las figuras)
+#   - latexmk/pdflatex (opcional, solo para compilar el informe)
+#   - las trazas MAWI convertidas con pcap2bin en el directorio actual:
+#       traza25.bin, traza26.bin, traza30.bin
+#     (o indicar otro directorio/archivos con TRACE_DIR/TRACE25/TRACE26/TRACE30)
+#
+# El procesamiento completo es costoso: con las tres trazas de 15 minutos y
+# cientos de millones de paquetes puede tardar varias horas. JOBS controla
+# cuántos procesos se ejecutan en paralelo (por defecto 2).
 set -e
 
 cd "$(dirname "$0")"
-TRACE="${TRACE:-traza.bin}"
-if [ ! -f "$TRACE" ]; then
-    TRACE="../Tarea_1/trazas/traza.bin"
-fi
-OUT=resultados
-mkdir -p "$OUT"
+
+TRACE_DIR="${TRACE_DIR:-.}"
+TRACE25="${TRACE25:-$TRACE_DIR/traza25.bin}"
+TRACE26="${TRACE26:-$TRACE_DIR/traza26.bin}"
+TRACE30="${TRACE30:-$TRACE_DIR/traza30.bin}"
+OUTDIR="${OUTDIR:-resultados_act2}"
+FIGDIR="${FIGDIR:-figuras}"
+JOBS="${JOBS:-2}"
+
+for f in "$TRACE25" "$TRACE26" "$TRACE30"; do
+    if [ ! -f "$f" ]; then
+        echo "Falta la traza: $f" >&2
+        echo "Convierta las trazas MAWI con pcap2bin (ver README.md)." >&2
+        exit 1
+    fi
+done
 
 echo "== compilando =="
 make
 
 echo "== verificaciones del sketch y del cache =="
-./verify | tee "$OUT/verificacion.txt"
+mkdir -p "$OUTDIR"
+./verify | tee "$OUTDIR/verificacion.txt"
 
-# Referencia exacta con intervalos de 60 s.
-echo "== referencia exacta (T=60) =="
-./exact_ref "$TRACE" 60 > "$OUT/exacto_T60.csv"
-cat "$OUT/exacto_T60.csv"
+echo "== experimentos (esto puede tardar horas) =="
+python3 run_experiments.py \
+    --trace25 "$TRACE25" --trace26 "$TRACE26" --trace30 "$TRACE30" \
+    --outdir "$OUTDIR" --B 4096 --jobs "$JOBS" --force
 
-# Sketch de Cauchy con cache. Se puede repetir con mas k y semillas.
-echo "== sketch (T=60, k=128, sigma=42, B=4096) =="
-./sketch_intervals "$TRACE" 60 128 42 4096 > "$OUT/sketch_T60_k128_s42.csv"
-python3 error_summary.py "$OUT/exacto_T60.csv" "$OUT/sketch_T60_k128_s42.csv" \
-    | tee "$OUT/resumen_T60_k128_s42.txt"
+echo "== figuras y tablas LaTeX =="
+python3 graficar.py --outdir "$OUTDIR" --figdir "$FIGDIR"
 
-# Verificacion del cache: mismo Lhat con cache y sin cache, T=10, primeros 9M paquetes.
-echo "== verificacion cache vs sin cache (T=10, k=32, 9M paquetes) =="
-./sketch_intervals "$TRACE" 10 32 42 4096 9000000 > "$OUT/cache_T10.csv" 2> "$OUT/cache_T10.stats"
-./sketch_intervals "$TRACE" 10 32 42 0 9000000 > "$OUT/nocache_T10.csv" 2> "$OUT/nocache_T10.stats"
-python3 error_summary.py "$OUT/cache_T10.csv" "$OUT/nocache_T10.csv" \
-    | tee "$OUT/resumen_cache_vs_nocache.txt"
-
-# Comparacion entre dos trazas completas (si existe la traza con ataque).
-OTRA="${OTRA:-../Tarea_1/trazas/traza_ddos.bin}"
-if [ -f "$OTRA" ]; then
-    echo "== comparacion entre trazas completas =="
-    ./compare_traces "$TRACE" "$OTRA" 128 42 4096 \
-        | tee "$OUT/comparacion_trazas.csv"
+if command -v latexmk >/dev/null 2>&1; then
+    echo "== compilando informe y presentacion =="
+    latexmk -pdf -interaction=nonstopmode informe.tex
+    latexmk -pdf -interaction=nonstopmode presentacion.tex
 fi
 
-echo "== listo: resultados en $OUT/ =="
+echo "== listo: resultados en $OUTDIR, figuras/tablas en $FIGDIR =="
