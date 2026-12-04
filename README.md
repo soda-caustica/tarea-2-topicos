@@ -29,12 +29,8 @@ Requiere `g++` con C++17. No se usan bibliotecas externas.
 ## Traza
 
 El programa lee archivos binarios generados con `pcap2bin` de la Tarea 1
-(registros de 24 bytes, sin cabecera). Por defecto `reproducir.sh` usa:
-
-```
-../Tarea_1/trazas/traza.bin
-```
-
+(registros de 24 bytes, sin cabecera). Por defecto `reproducir.sh` usa `traza.bin`
+en este directorio (si existe); si no, intenta `../Tarea_1/trazas/traza.bin`.
 Se puede indicar otra ruta con la variable de entorno `TRACE`.
 
 ## Uso
@@ -57,8 +53,8 @@ Se puede indicar otra ruta con la variable de entorno `TRACE`.
 Ejemplo:
 
 ```bash
-./exact_ref ../Tarea_1/trazas/traza.bin 60 > exacto.csv
-./sketch_intervals ../Tarea_1/trazas/traza.bin 60 128 42 4096 > sketch.csv
+./exact_ref traza.bin 60 > exacto.csv
+./sketch_intervals traza.bin 60 128 42 4096 > sketch.csv
 python3 error_summary.py exacto.csv sketch.csv
 ```
 

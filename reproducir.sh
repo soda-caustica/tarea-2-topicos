@@ -5,7 +5,10 @@
 set -e
 
 cd "$(dirname "$0")"
-TRACE="${TRACE:-../Tarea_1/trazas/traza.bin}"
+TRACE="${TRACE:-traza.bin}"
+if [ ! -f "$TRACE" ]; then
+    TRACE="../Tarea_1/trazas/traza.bin"
+fi
 OUT=resultados
 mkdir -p "$OUT"
 

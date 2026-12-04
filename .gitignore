@@ -13,3 +13,6 @@ resultados/
 *.bin
 top_contributors
 resultados_act2/
+traza.bin
+traza_ddos.bin
+traza_scan.bin
