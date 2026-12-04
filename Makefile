@@ -1,10 +1,12 @@
 CXX = g++
 CXXFLAGS = -O2 -std=c++17 -Wall
 
+.PHONY: all clean
+
 all: verify exact_ref sketch_intervals compare_traces top_contributors
 
-verify: verify_main.cpp cauchy.cpp cache.cpp exact.cpp cauchy.h cache.h exact.h
-	$(CXX) $(CXXFLAGS) -o $@ verify_main.cpp cauchy.cpp cache.cpp exact.cpp
+verify: verify_main.cpp cauchy.cpp cache.cpp cauchy.h cache.h
+	$(CXX) $(CXXFLAGS) -o $@ verify_main.cpp cauchy.cpp cache.cpp
 
 exact_ref: reference.cpp exact.cpp record.h exact.h
 	$(CXX) $(CXXFLAGS) -o $@ reference.cpp exact.cpp

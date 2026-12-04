@@ -1,5 +1,5 @@
-#ifndef CACHY_H
-#define CACHY_H
+#ifndef CAUCHY_H
+#define CAUCHY_H
 
 #include <vector>
 #include <cstdint>

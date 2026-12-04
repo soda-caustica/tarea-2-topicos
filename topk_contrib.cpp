@@ -7,11 +7,6 @@
 #include <algorithm>
 #include <iostream>
 
-struct Stats {
-    long long countA;
-    long long countB;
-};
-
 int main(int argc, char** argv) {
     if (argc < 4) {
         std::cerr << "uso: " << argv[0] << " <trazaA.bin> <trazaB.bin> <topN>\n";
@@ -47,31 +42,18 @@ int main(int argc, char** argv) {
         long long contrib;
     };
     std::vector<Item> items;
-    // union
     for (std::unordered_map<uint32_t,long long>::iterator it = a.begin(); it != a.end(); it++) {
-        uint32_t ip = it->first;
         long long ca = it->second;
         long long cb = 0;
-        std::unordered_map<uint32_t,long long>::iterator itb = b.find(ip);
+        std::unordered_map<uint32_t,long long>::iterator itb = b.find(it->first);
         if (itb != b.end()) cb = itb->second;
         long long d = ca - cb;
         if (d < 0) d = -d;
-        Item it2;
-        it2.ip = ip;
-        it2.ca = ca;
-        it2.cb = cb;
-        it2.contrib = d;
-        items.push_back(it2);
+        items.push_back({it->first, ca, cb, d});
     }
     for (std::unordered_map<uint32_t,long long>::iterator it = b.begin(); it != b.end(); it++) {
-        uint32_t ip = it->first;
-        if (a.find(ip) != a.end()) continue;
-        Item it2;
-        it2.ip = ip;
-        it2.ca = 0;
-        it2.cb = it->second;
-        it2.contrib = it2.cb;
-        items.push_back(it2);
+        if (a.find(it->first) != a.end()) continue;
+        items.push_back({it->first, 0, it->second, it->second});
     }
 
     std::sort(items.begin(), items.end(), [](const Item& x, const Item& y) {

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Ejecuta parte de la Actividad 2 sobre trazas disponibles.
+"""Ejecuta la matriz de experimentos sobre las trazas disponibles.
 
 Ejemplos:
-  python3 run_all_act2.py --trace26 ../Tarea_1/trazas/traza.bin --outdir resultados_act2
-  python3 run_all_act2.py --trace25 ../Tarea_1/trazas/traza.bin --trace26 ../Tarea_1/trazas/traza_ddos.bin --outdir res_dias
+  python3 run_experiments.py --trace26 traza26.bin --outdir resultados_act2
+  python3 run_experiments.py --trace25 traza25.bin --trace26 traza26.bin --outdir res_dias
 """
 import argparse
 import math

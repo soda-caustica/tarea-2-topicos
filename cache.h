@@ -9,7 +9,7 @@ struct SimpleCache {
     int B;
     std::unordered_map<uint32_t, long long> mp;
     long long packets_seen;
-    long long updates_done; // number of update calls made to sketch via flush
+    long long updates_done; // actualizaciones al sketch (directas o via flush)
 
     SimpleCache();
     void init(int B_);

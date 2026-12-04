@@ -1,11 +1,9 @@
 #include "cauchy.h"
 #include "cache.h"
-#include "exact.h"
 #include <iostream>
 #include <vector>
 #include <cmath>
 #include <algorithm>
-#include <unordered_map>
 
 int main() {
     // 1) check same (sigma,j,ip) gives same value

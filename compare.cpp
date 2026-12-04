@@ -6,7 +6,6 @@
 #include "cache.h"
 #include <cstdio>
 #include <cstdlib>
-#include <cmath>
 #include <iostream>
 
 static void procesar(const char* path, CauchySketch& sk, int B, long long& N, long long& packs, long long& ups) {

@@ -132,6 +132,7 @@ verificación de caché y comparación de trazas si existe `traza_ddos.bin`.
 ## Salidas
 
 Los resultados quedan en los CSV que se indiquen (`exact_*.csv`,
-`sk_*.csv`, `resumen_act21.csv`, `top_contrib.csv`) y en `resultados_*/
+`sk_*.csv`, `resumen_act21.csv`, `top_contrib.csv`) y en `resultados_*/`
 si se usan los scripts. Con esos archivos se completan las tablas/figuras del
-informe (`informe.tex`).
+informe (`informe.tex`). Los números de ejemplo y las conclusiones se resumen en
+`conclusiones.md`.

@@ -1,4 +1,6 @@
-# Conclusiones (ejemplo con resultados reales generados)
+# Conclusiones
+
+## Resultados de ejemplo (traza local, T=60 s, B=4096)
 
 Con `traza.bin` local (Tarea 1), usando el sketch de Cauchy con caché `B=4096` y `T=60 s`:
 
@@ -15,5 +17,16 @@ comparar solo `|N_a-N_b|` puede ocultar redistribuciones (mismo total, distinta 
 permite estimar ese cambio con memoria `O(k)` independiente del número de IPs distintas, con error
 controlado al aumentar `k` (consistente con la escala `1/√k`).
 
-> Nota: estos números son de una traza de ejemplo (`traza.bin`). Para el informe final use las trazas
-> MAWI indicadas (días 25/26/30) y los CSV generados por `run_experiments.py`.
+## Plantilla para las trazas MAWI (completar)
+
+En esta tarea implementamos el sketch de Cauchy para estimar `||a-b||_1` entre intervalos de
+tráfico. Con `T = [valor] s` y `k = [valor]`, el error relativo medio fue `[valor]` (p95
+`[valor]`) y la desviación estándar observada de `L̂/L` fue `[valor]`, cercana a
+`π/(2√k) = [valor]`. El caché con `B = [valor]` redujo las actualizaciones a `ϕB ≈ [valor]`
+sin cambiar el resultado. Comparando días [X] y [Y] con `T = 60 s`, el cambio estimado fue
+`[L̂ total]` frente a un cambio entre minutos consecutivos de `[rango típico]`, mostrando que
+`[hallazgo principal]`. En conjunto, el sketch entrega una estimación de `||a-b||_1` con memoria
+`O(k)` independiente del número de IPs, a costa de un error aleatorio controlado por `k`.
+
+> Nota: los números de la primera sección son de la traza de ejemplo `traza.bin`. Para el informe
+> final use las trazas MAWI (días 25/26/30) y los CSV generados por `run_experiments.py`.

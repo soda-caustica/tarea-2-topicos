@@ -3,16 +3,30 @@ verify
 exact_ref
 sketch_intervals
 compare_traces
+top_contributors
 cauchy_sketch
 *.o
 *.exe
 
 # results and downloads
 resultados/
-*.pcap.gz
-*.bin
-top_contributors
 resultados_act2/
+resultados_act2_full/
+*.pcap.gz
+*.aria2
+*.bin
+*.err
+*.csv
 traza.bin
 traza_ddos.bin
 traza_scan.bin
+
+# latex auxiliaries
+*.aux
+*.log
+*.nav
+*.out
+*.snm
+*.toc
+*.vrb
+*.synctex.gz
