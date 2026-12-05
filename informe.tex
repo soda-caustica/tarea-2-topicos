@@ -2,6 +2,7 @@
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage[spanish]{babel}
+\addto\captionsspanish{\renewcommand{\tablename}{Tabla}}
 \usepackage[margin=2cm]{geometry}
 \usepackage{graphicx}
 \usepackage{booktabs}
@@ -229,17 +230,23 @@ el n\'umero total de paquetes pierde el cambio de composici\'on.
 
 \textbf{Semillas distintas.} Al usar $\sigma=42$ para el d\'ia 25 y
 $\sigma=43$ para el 26, las matrices $C$ no son la misma y la resta
-$y_{25}-y_{26}$ ya no representa $C(x_{25}-x_{26})$: no hay cancelaci\'on de
-las contribuciones de las IPs presentes en ambos d\'ias. El error medio sube a
-$6.3\%$, lo que confirma que la misma semilla (y el mismo
-$k$) es imprescindible para comparar.
+$y_{25}-y_{26}$ ya no representa $C(x_{25}-x_{26})$. Lo que estima la mediana
+pasa a ser $\|x_{25}\|_1+\|x_{26}\|_1=N_{25}+N_{26}$, no
+$\|x_{25}-x_{26}\|_1$. Para este par de d\'ias ambos valores coinciden casi
+exactamente ($r\approx0.9999$, luego $N_{25}+N_{26}$ excede a $L$ en solo
+$0.008\%$), de modo que el error observado ($6.3\%$ de media) es compatible
+con ruido estad\'istico, del orden del $5.5\%$ esperado para $k=512$. El sesgo
+ser\'ia enorme entre intervalos con mucho tr\'afico en com\'un (por ejemplo,
+minutos consecutivos, donde $r\approx0.39$); por eso la misma semilla y el
+mismo $k$ son imprescindibles.
 
-\textbf{Contraste del d\'ia 30.} La Tabla~\ref{tab:top} lista las IPs destino
+\textbf{Contraste del d\'ia 30.} La Tabla~\ref{tab:top} lista las 8 IPs destino
 que m\'as aportan a $L$ entre los d\'ias 26 y 30, con la composici\'on por
 protocolo en cada d\'ia. El d\'ia 30 tiene 93.170.763 paquetes (8,8\% menos que
-el d\'ia 26), pero $L\approx195$ millones. Las 20 IPs de la tabla concentran el
-35\% de $L$; 11 aparecen solo el d\'ia 26 (41,3M de contribuci\'on) y 9 solo el
-d\'ia 30 (26,1M). En el d\'ia 30 aparecen destinos nuevos como
+el d\'ia 26), pero $L\approx195$ millones. Las 8 IPs de la tabla suman el 25\%
+de $L$; las 20 mayores, el 35\%. Entre estas \'ultimas, 11 aparecen solo el
+d\'ia 26 (41,3M de contribuci\'on) y 9 solo el d\'ia 30 (26,1M). En el d\'ia 30
+aparecen destinos nuevos como
 \texttt{202.12.35.14} (7,3M, TCP 443) y \texttt{203.90.235.204} (5,6M, casi
 todo ICMP), y flujos GRE (protocolo 47) en \texttt{203.90.246.52} y
 \texttt{204.50.134.30}; en el d\'ia 26 los mayores eran
@@ -267,11 +274,13 @@ no decrece con $k$. En nuestros datos, el error de la mediana baj\'o de
 $22.1\%$ con $k=32$ a $5.2\%$ con $k=512$, mientras que
 un promedio de cocientes Cauchy ser\'ia inestable.
 
-\textbf{2. Comparaci\'on con $\pi/(2\sqrt{k})$ y con CMS/CountSketch.} Los
-errores observados en la Tabla~\ref{tab:act21} siguen aproximadamente la escala
-$\pi/(2\sqrt{k})=0.278,0.139,0.069$ para $k=32,128,512$. No se aprecia una
-dependencia fuerte con $T$; con $T$ peque\~no hay m\'as comparaciones y el
-error por intervalo es algo m\'as ruidoso. En CMS/CountSketch de la Tarea 1 el
+\textbf{2. Comparaci\'on con $\pi/(2\sqrt{k})$ y con CMS/CountSketch.} La
+desviaci\'on est\'andar de $\hat L/L$ observada en la Tabla~\ref{tab:act21}
+sigue de cerca $\pi/(2\sqrt{k})=0.278,0.139,0.069$ para $k=32,128,512$; el
+error absoluto medio es aproximadamente $0.8$ veces ese valor, como corresponde
+a una normal centrada en $L$. No se aprecia una dependencia fuerte con $T$; con
+$T$ peque\~no hay m\'as comparaciones y el error por intervalo es algo m\'as
+ruidoso. En CMS/CountSketch de la Tarea 1 el
 error depende de las colisiones y de la distribuci\'on de frecuencias (y de la
 norma $\ell_2$ en CountSketch), mientras que aqu\'i el error relativo es una
 propiedad del estimador de mediana y escala con $1/\sqrt{k}$ de forma
@@ -296,8 +305,9 @@ es de composici\'on.
 \section{Conclusiones}
 El sketch de Cauchy estima $\|a-b\|_1$ con memoria $O(k)$ y sin depender del
 n\'umero de IPs. El error relativo medio baja de $22.1\%$ ($k=32$) a $10.1\%$
-($k=128$) y $5.2\%$ ($k=512$), siguiendo la escala $\pi/(2\sqrt{k})$, y no
-muestra una dependencia fuerte con $T$. El cach\'e de tama\~no fijo reproduce la
+($k=128$) y $5.2\%$ ($k=512$), y su desviaci\'on est\'andar sigue la escala
+$\pi/(2\sqrt{k})$ sin una dependencia fuerte con $T$. El cach\'e de tama\~no fijo
+reproduce la
 actualizaci\'on paquete a paquete (diferencia relativa $7.75\times10^{-12}$) y
 reduce el n\'umero de actualizaciones al sketch. Entre d\'ias, el cambio de
 composici\'on es enorme comparado con la diferencia de volumen total, y solo se

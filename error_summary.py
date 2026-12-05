@@ -38,7 +38,10 @@ def main():
 
     errores.sort()
     media = sum(errores) / n
-    p95 = errores[min(n - 1, int(0.95 * n))]
+    pos = (n - 1) * 0.95
+    lo = int(pos)
+    hi = min(n - 1, lo + 1)
+    p95 = errores[lo] + (errores[hi] - errores[lo]) * (pos - lo)
     media_coc = sum(cocientes) / len(cocientes)
     var = sum((c - media_coc) ** 2 for c in cocientes) / len(cocientes)
     print(f"comparaciones={n}")

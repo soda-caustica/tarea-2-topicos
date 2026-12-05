@@ -7,10 +7,10 @@
 \usetheme{Madrid}
 \setbeamertemplate{navigation symbols}{}
 
-\title{Sketch de Cauchy: cu\'anto cambia el tr\'afico}
-\author{Max Beltr\'an}
-\institute{T\'opicos en Grandes Vol\'umenes de Datos}
-\date{Tarea 2 -- 2026}
+\title[Sketch de Cauchy]{Sketch de Cauchy: cu\'anto cambia el tr\'afico}
+\author[Max Beltr\'an]{Max Beltr\'an}
+\institute[TGVD]{T\'opicos en Grandes Vol\'umenes de Datos}
+\date[Tarea 2]{Tarea 2 -- 2026}
 
 \begin{document}
 
@@ -71,7 +71,7 @@
 
 \begin{frame}{Intervalos consecutivos: $r_q$}
   \begin{center}
-    \includegraphics[width=0.9\linewidth]{figuras/fig_rq_T.pdf}
+    \includegraphics[width=0.85\linewidth]{figuras/fig_rq_T.pdf}
   \end{center}
   \begin{itemize}
     \item $r_q$ exacto y estimado ($k=128$, $\sigma=1$): el sketch sigue la
@@ -105,8 +105,9 @@
 
 \begin{frame}{Semillas distintas y contraste d\'ia 30}
   \begin{itemize}
-    \item Semillas distintas (42 y 43): no hay cancelaci\'on; error medio
-          $6.3\%$ frente a $4.0\%$ con la misma semilla.
+    \item Semillas distintas (42/43): el estimador apunta a $N_A+N_B$, no a
+          $\|a-b\|_1$; aqu\'i $N_A+N_B\approx L$, por eso el error sube solo a
+          $6.3\%$.
     \item 26 vs 30: $\hat L=199.1$ millones (exacto $195.0$, error $2.1\%$).
     \item D\'ia 30: 93.2M paquetes (8.8\% menos que el 26), pero
           $L\approx195$ millones: cambia la composici\'on, no el volumen.

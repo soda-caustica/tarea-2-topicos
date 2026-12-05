@@ -76,6 +76,19 @@ def leer_info(path):
     return data
 
 
+def percentil(ordenados, p):
+    """Percentil con interpolacion lineal (equivale a numpy.percentile)."""
+    n = len(ordenados)
+    if n == 1:
+        return ordenados[0]
+    pos = (n - 1) * p
+    lo = int(math.floor(pos))
+    hi = int(math.ceil(pos))
+    if lo == hi:
+        return ordenados[lo]
+    return ordenados[lo] + (ordenados[hi] - ordenados[lo]) * (pos - lo)
+
+
 def resumen_error(exact_csv, sketch_csv):
     """Error relativo medio/p95 y desviacion de Lhat/Lq contra la referencia."""
     exact = {}
@@ -98,7 +111,7 @@ def resumen_error(exact_csv, sketch_csv):
     errores.sort()
     n = len(errores)
     media = sum(errores) / n
-    p95 = errores[min(n - 1, int(math.ceil(0.95 * n)) - 1)]
+    p95 = percentil(errores, 0.95)
     mc = sum(coc) / len(coc)
     var = sum((c - mc) ** 2 for c in coc) / len(coc)
     return n, media, p95, math.sqrt(var)

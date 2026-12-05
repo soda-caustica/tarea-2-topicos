@@ -144,12 +144,15 @@ def cargar(outdir):
                 if m:
                     total = int(m.group(1))
             frac = total_top / max(1, total)
+            top8 = sum(int(r["contrib"]) for r in filas[:8])
+            frac8 = top8 / max(1, total)
             d["_top_frac"] = frac
             d["DIA30_TEXTO"] = (
                 "El d\\'ia 30 tiene 93.170.763 paquetes (8,8\\% menos que el "
                 "d\\'ia 26), pero $L\\approx"
-                f"{total/1e6:.0f}$ millones. Las 20 IPs de la tabla concentran "
-                f"el {pct(frac, 0)} de $L$; {n26} aparecen solo el d\\'ia 26 "
+                f"{total/1e6:.0f}$ millones. Las 8 IPs de la tabla suman el "
+                f"{pct(frac8, 0)} de $L$; las 20 mayores, el {pct(frac, 0)}. "
+                f"Entre estas \\'ultimas, {n26} aparecen solo el d\\'ia 26 "
                 f"({solo26/1e6:.1f}M de contribuci\\'on) y {n30} solo el d\\'ia 30 "
                 f"({solo30/1e6:.1f}M). En el d\\'ia 30 aparecen destinos nuevos "
                 "como \\texttt{202.12.35.14} (7,3M, TCP 443) y "
