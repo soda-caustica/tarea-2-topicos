@@ -1,71 +1,309 @@
-\documentclass[11pt,a4paper]{article}
+\documentclass[10pt,a4paper]{article}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage[spanish]{babel}
+\usepackage[margin=2cm]{geometry}
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{hyperref}
 \usepackage{amsmath}
+\usepackage{float}
+\usepackage{array}
 
-\title{Tarea 2 -- Sketch de Cauchy para cambio de tráfico en red}
-\author{Integrantes del grupo (completar)\\Repositorio: \url{https://github.com/soda-caustica/tarea-2-topicos}}
+\title{Tarea 2 -- Sketch de Cauchy para cambio de tr\'afico en red}
+\author{Max Beltr\'an (\texttt{soda-caustica})\\
+Repositorio: \url{https://github.com/soda-caustica/tarea-2-topicos}}
 \date{\today}
 
 \begin{document}
 \maketitle
 
 \section{Encabezado}
-Integrantes: (completar nombres).\\
-Repositorio: \url{https://github.com/soda-caustica/tarea-2-topicos}.
+Integrante: Max Beltr\'an. Repositorio:
+\url{https://github.com/soda-caustica/tarea-2-topicos}.
 
-\section{Implementación (Actividad 1)}
-Lenguaje: C++ (estándar C++17), compilación con \texttt{g++ -O2 -std=c++17}. Se implementó el sketch de Cauchy con mezcla determinista (\texttt{splitmix64}) para generar entradas $C_{j,i}$ a partir de $(\sigma,j,\text{IP})$, actualización aditiva por IP y estimación de $\|\mathbf{a}-\mathbf{b}\|_1$ como mediana de $|y_a[j]-y_b[j]|$.
+Se usaron las tres trazas MAWI samplepoint-F de las 14:00 del 25, 26 y 30 de
+enero de 2018, convertidas con \texttt{pcap2bin} de la Tarea 1. Luego de
+descartar IPv6 quedan 103.704.262, 102.202.137 y 93.170.763 paquetes,
+respectivamente. La clave es la IP de destino. Las semillas usadas son
+$\sigma\in\{1,\dots,5\}$ para la matriz de la Actividad 2.1 y $\sigma=42$
+(--y $\sigma=43$ en la prueba de semillas distintas--) para la Actividad 2.2.
+El par\'ametro de cach\'e es $B=4096$ salvo en la tabla de $\phi_B$ y
+throughput.
 
-Caché: estructura de diseño simple basada en tabla hash \texttt{ip$\to$count} con capacidad $B$ configurable (parámetro \texttt{B}; si $B\le 0$ se desactiva). \textbf{Invariante (propuesto):} antes de cerrar un intervalo, todo paquete registrado está reflejado en el sketch o acumulado en el caché; tras \texttt{flush}/\texttt{Vaciar}, el caché queda vacío y el sketch es el mismo que actualizar paquete a paquete (salvo redondeo de punto flotante), ya que se vuelcan sumas $c\cdot C_{\cdot,i}$. \textbf{Argumento breve:} \texttt{register} suma al acumulador existente o inserta si hay espacio; si no hay espacio, se descarga todo el caché al sketch y se inserta el nuevo paquete. Al final se descarga el caché. Así no se pierde ni se duplica conteo.
+\section{Implementaci\'on (Actividad 1)}
 
-Verificación (resumen): igualdad determinista de entradas para misma $(\sigma,j,\text{IP})$; mediana de $|C_{j,i}|\approx 1$ en muestras; sketch con una sola IP de cuenta $c$ entrega estimación cercana a $c$ (error aleatorio dependiente de $k$); prueba de caché vs sin caché muestra diferencia relativa despreciable.
+\subsection{Sketch de Cauchy}
+La implementaci\'on sigue el Algoritmo 1 del enunciado. Para cada
+$(\sigma,j,i)$ se calcula
+\[
+s=\operatorname{Mezclar}(\sigma),\quad
+g=\operatorname{Mezclar}(s\oplus j),\quad
+h=\operatorname{Mezclar}(g\oplus i),
+\]
+\[
+u=\left(\left\lfloor h/2^{12}\right\rfloor+\tfrac12\right)2^{-52},
+\qquad C_{j,i}=\tan\!\big(\pi(u-\tfrac12)\big),
+\]
+con \texttt{splitmix64} como funci\'on de mezcla. La matriz no se almacena:
+cada entrada se regenera desde $(\sigma,j,i)$. El sketch guarda $k$ valores
+\texttt{double} y la actualizaci\'on suma $c\,C_{\cdot,i}$ cuando llega una IP
+con cuenta acumulada $c$. La distancia se estima con la mediana de
+$|y_a[j]-y_b[j]|$ (para $k$ par, el promedio de los dos valores centrales);
+\texttt{EstimarDistancia} exige el mismo $k$ y la misma $\sigma$. Los
+intervalos se asignan como $(t_0+(q-1)T,\,t_0+qT]$ y el primer paquete, en
+$t_0$, va al intervalo 1.
 
-Referencia exacta: programa que acumula tablas hash IP$\to$cuenta por intervalo y calcula $N_q$ y $L_q=\sum_i |a_{q,i}-a_{q-1,i}|$.
+\subsection{Cach\'e de tama\~no fijo}
+El cach\'e es una tabla hash \texttt{IP $\to$ cuenta} con capacidad $B$. Su
+pseudoc\'odigo es:
+\begin{verbatim}
+InicializarCache(B): mp <- {} ; paquetes <- 0 ; actualizaciones <- 0
+Registrar(i):
+    si B <= 0: Actualizar(sketch, i, 1); actualizaciones++
+    si no, si i en mp: mp[i]++
+    si no:
+        si |mp| == B: Vaciar()
+        mp[i] = 1
+Vaciar():
+    para cada (i,c) en mp: Actualizar(sketch, i, c); actualizaciones++
+    mp <- {}
+\end{verbatim}
+\textbf{Invariante.} Antes y despu\'es de cada operaci\'on,
+\[
+y+\sum_{i\in \text{mp}} \text{mp}[i]\,C_{\cdot,i}
+=\sum_{\text{paquetes registrados}} C_{\cdot,i}.
+\]
+\textbf{Exactitud.} \texttt{Registrar} o incrementa la cuenta en el cach\'e o
+inserta la IP; si el cach\'e est\'a lleno, primero lo vuelca completo al sketch
+y luego inserta. As\'i ning\'un paquete se pierde ni se cuenta dos veces.
+\texttt{Vaciar} convierte cada cuenta $c$ en una sola actualizaci\'on
+$c\,C_{\cdot,i}$, que por linealidad equivale a $c$ actualizaciones unitarias,
+salvo redondeo de punto flotante. La memoria es $O(B)$ y \texttt{Registrar} es
+$O(1)$ esperado.
+
+\subsection{Referencia exacta y verificaci\'on}
+La referencia exacta mantiene una tabla hash IP $\to$ cuenta por intervalo y
+calcula $N_q$ y $L_q=\sum_i |a_{q,i}-a_{q-1,i}|$. Para dos trazas alineadas se
+usa la misma idea con dos tablas y se calcula
+$\|x_{A,q}-x_{B,q}\|_1$. La tabla exacta se usa solo como referencia.
+
+La verificaci\'on (\texttt{./verify}) reproduce los valores del enunciado:
+$\operatorname{Entrada}(42,1,192.168.0.1)=-0.889927650$,
+$\operatorname{Entrada}(42,2,\cdot)=-2.088573016$ y
+$\operatorname{Entrada}(42,3,\cdot)=-26.926917514$. Sobre $10^6$ entradas,
+$\operatorname{mediana}(|C_{j,i}|)=1.00035$. Un sketch con una sola IP de
+cuenta $c=1000$ estim\'o $1018.55$ contra un sketch vac\'io (error relativo
+$1.9\%$, consistente con el error aleatorio de $k=256$). La verificaci\'on del
+cach\'e con $T=10$ s, $k=128$ y $B=4096$ dio una diferencia relativa m\'axima
+de $7.75\times10^{-12}$ contra actualizar paquete a paquete.
 
 \section{Intervalos consecutivos (Actividad 2.1)}
-Se procesaron trazas en intervalos de $T\in\{10,30,60,120\}$ s con $k\in\{32,128,512\}$ y al menos 5 semillas $\sigma$ (ejemplo reportado con datos generados localmente). La memoria del algoritmo es $2k$ valores \texttt{double} por par de sketches activos más el caché (proporcional a $B$ entradas).
 
-\subsection{Resultados (trazas MAWI / ejemplo local)}
-Ejecutar \texttt{python3 run\_experiments.py --trace26 <traza26.bin> --outdir resultados\_act2} para generar referencias y sketches; resumir en tablas/figuras (ej.\ paneles por $T$ de $r_q$ exacto vs estimado).
+Las duraciones son $D=900.054$ s (d\'ia 25), $899.927$ s (d\'ia 26) y
+$899.932$ s (d\'ia 30). Para el d\'ia 26, que tiene 102.202.137 paquetes, el
+Algoritmo 2 deja abiertos el primer y el \'ultimo intervalo, por lo que emite
+$Q-2$ comparaciones. La Tabla~\ref{tab:intervalos} resume $Q$, las
+comparaciones esperadas, las filas realmente emitidas y el tama\~no del primer
+intervalo para cada $T$; en todos los casos coinciden $Q-2$ y lo emitido.
 
-\paragraph{Ejemplo local (traza Tarea 1), $T=60$ s, $B=4096$.}
-
-\begin{table}[h]
+\begin{table}[H]
 \centering
-\begin{tabular}{rrrrrr}
-\toprule
-$T$ (s) & $k$ & error medio & p95 & std$(\hat{L}/L)$ & $\pi/(2\sqrt{k})$ \\
-\midrule
-60 & 32  & 0.227 & 0.614 & 0.242 & 0.278 \\
-60 & 128 & 0.095 & 0.246 & 0.115 & 0.139 \\
-60 & 512 & 0.064 (1 semilla) & 0.159 & 0.058 & 0.069 \\
-\bottomrule
-\end{tabular}
-\caption{Resumen ejemplo $T=60$ s (promedio sobre semillas disponibles en la corrida de ejemplo).}
+\small
+\caption{Duraci\'on, n\'umero de intervalos $Q$ y comparaciones emitidas para
+la traza del d\'ia 26 ($D=899.927$ s).}
+\label{tab:intervalos}
+\input{figuras/tabla_intervalos.tex}
 \end{table}
 
-\paragraph{Caché y rendimiento (ejemplo).} Con $T=10$ s, $k=32$, $B=4096$: $\phi_B\approx 0.39$, $\hat{L}$ idéntico a sin caché (diff.\ rel.\ $\approx 10^{-12}$), $\phi_B=1$ sin caché. Con $T=60$ s, $k=128$, $B=4096$: $\phi_B\approx 0.39$. Para $T=60,k=512$ reportar $\phi_B$ y throughput para $B\in\{256,4096,65536\}$ y sin caché (medir sobre al menos un intervalo o corrida completa según enunciado).
+La Tabla~\ref{tab:act21} resume el error relativo medio, el percentil 95 y la
+desviaci\'on est\'andar de $\hat L_q/L_q$ sobre las cinco semillas, y los
+compara con $\pi/(2\sqrt{k})$. La columna de memoria es el total del
+algoritmo: $2k$ \texttt{double} para los dos sketches activos m\'as el cach\'e,
+que con $B=4096$ ocupa del orden de 128 KiB. La Tabla~\ref{tab:memoria}
+compara esa memoria con la de la tabla hash exacta para el d\'ia 26; la tabla
+exacta necesita decenas de MiB, varios \'ordenes de magnitud m\'as.
 
-\section{Comparación entre días (Actividad 2.2)}
-Procesar días 25 y 26 con la misma semilla y $T=60$ s: comparar $\|\mathbf{x}^q_{25}-\mathbf{x}^q_{26}\|_1$ estimado vs exacto por intervalo y en trazas completas (sumar sketches de cada día, vaciando el último intervalo antes de sumar si corresponde). Comparar $r$ entre días con $r$ entre minutos consecutivos del mismo día y $\hat{L}$ con $|N_{25}-N_{26}|$. Repetir el primer punto con semillas distintas por día y explicar el efecto (sesgo/variabilidad del estimador).
+\begin{table}[H]
+\centering
+\small
+\caption{Error de $\hat L_q$ contra la referencia exacta para el d\'ia 26
+(promedio sobre $\sigma=1,\dots,5$; $B=4096$).}
+\label{tab:act21}
+\input{figuras/tabla_act21.tex}
+\end{table}
 
-Contraste día 30: repetir la comparación; usar \texttt{topk\_contrib} (sobre referencias exactas) para listar IPs destino de mayor contribución a $L$ y caracterizar proto/puertos desde los registros binarios; redactar hallazgos con cifras.
+\begin{table}[H]
+\centering
+\small
+\caption{Memoria del sketch ($k=512$ y cach\'e de $B=4096$) frente a la tabla
+hash exacta para el d\'ia 26, por tama\~no de intervalo.}
+\label{tab:memoria}
+\input{figuras/tabla_memoria.tex}
+\end{table}
+
+La Figura~\ref{fig:rq} muestra $r_q$ exacto y estimado para $k=128$ y una
+semilla, con un panel por $T$. La Figura~\ref{fig:error} compara el error medio
+observado con la escala te\'orica. El error disminuye al crecer $k$ y se
+mantiene del orden de $\pi/(2\sqrt{k})$; no se observa una dependencia
+sistem\'atica fuerte con $T$, aunque con $T$ peque\~no hay m\'as
+comparaciones y cada una involucra menos paquetes, por lo que la variabilidad
+muestral es algo mayor.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\linewidth]{figuras/fig_rq_T.pdf}
+\caption{$r_q$ exacto (negro) y estimado con $k=128$, $\sigma=1$ (naranja)
+para la traza del d\'ia 26.}
+\label{fig:rq}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\linewidth]{figuras/fig_error_k.pdf}
+\caption{Error relativo medio contra $k$ para cada $T$, comparado con
+$\pi/(2\sqrt{k})$ (l\'inea punteada).}
+\label{fig:error}
+\end{figure}
+
+La Tabla~\ref{tab:cache} resume el efecto del cach\'e con $T=60$ s y $k=512$.
+$\phi_B$ es la fracci\'on de llamadas a \texttt{Actualizar} respecto de los
+paquetes; sin cach\'e vale 1. Los casos con cach\'e se midieron sobre la traza
+completa y el caso sin cach\'e sobre el primer intervalo, como permite el
+enunciado; al medir $\phi_B$ se vac\'ia tambi\'en el \'ultimo intervalo para
+contabilizar todos los paquetes. El throughput incluye la lectura y el
+procesamiento de todos los paquetes.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Fracci\'on de actualizaciones y throughput con $T=60$ s, $k=512$,
+$\sigma=42$.}
+\label{tab:cache}
+\input{figuras/tabla_cache.tex}
+\end{table}
+
+\section{Comparaci\'on entre d\'ias (Actividad 2.2)}
+
+La Tabla~\ref{tab:dias} compara los intervalos alineados de 25--26 y 26--30
+con $T=60$ s, $k=512$ y $\sigma=42$. Para cada par se muestra el error de
+$\hat L_q$, el error de $\hat r_q$, el $r$ promedio entre d\'ias y el $r$
+promedio entre minutos consecutivos del segundo d\'ia. Tambi\'en se incluye
+$L/|N_A-N_B|$: un valor grande indica que el cambio de composici\'on es mucho
+mayor que el cambio de volumen total.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Comparaci\'on por intervalo entre d\'ias ($T=60$ s, $k=512$,
+$\sigma=42$).}
+\label{tab:dias}
+\input{figuras/tabla_dias.tex}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\linewidth]{figuras/fig_dias_L.pdf}
+\caption{$\|x_{A,q}-x_{B,q}\|_1$ exacto y estimado para 25--26 (izquierda) y
+26--30 (derecha).}
+\label{fig:diasL}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\linewidth]{figuras/fig_r_dias.pdf}
+\caption{$r_q$ entre d\'ias comparado con $r_q$ entre minutos consecutivos del
+d\'ia 26.}
+\label{fig:rdias}
+\end{figure}
+
+\textbf{Trazas completas.} Sumando los sketches de todos los intervalos
+(equivalentemente, procesando la traza completa con la misma semilla) se
+obtiene la comparaci\'on global. La referencia exacta est\'a en
+\texttt{resumen\_dias.txt}. Para 25--26, $\hat L=195.6$ millones frente a un
+exacto de $205.7$ millones (error $4.9\%$), con
+$|N_A-N_B|=1.502.125$; para 26--30, $\hat L=199.1$ millones frente a
+$195.0$ millones (error $2.1\%$), con $|N_A-N_B|=9.031.374$. En ambos casos
+$\hat L$ supera en m\'as de un orden de magnitud a $|N_A-N_B|$ (raz\'on exacta
+$136.9$ para 25--26 y $21.6$ para 26--30), lo que confirma que comparar solo
+el n\'umero total de paquetes pierde el cambio de composici\'on.
+
+\textbf{Semillas distintas.} Al usar $\sigma=42$ para el d\'ia 25 y
+$\sigma=43$ para el 26, las matrices $C$ no son la misma y la resta
+$y_{25}-y_{26}$ ya no representa $C(x_{25}-x_{26})$: no hay cancelaci\'on de
+las contribuciones de las IPs presentes en ambos d\'ias. El error medio sube a
+$6.3\%$, lo que confirma que la misma semilla (y el mismo
+$k$) es imprescindible para comparar.
+
+\textbf{Contraste del d\'ia 30.} La Tabla~\ref{tab:top} lista las IPs destino
+que m\'as aportan a $L$ entre los d\'ias 26 y 30, con la composici\'on por
+protocolo en cada d\'ia. El d\'ia 30 tiene 93.170.763 paquetes (8,8\% menos que
+el d\'ia 26), pero $L\approx195$ millones. Las 20 IPs de la tabla concentran el
+35\% de $L$; 11 aparecen solo el d\'ia 26 (41,3M de contribuci\'on) y 9 solo el
+d\'ia 30 (26,1M). En el d\'ia 30 aparecen destinos nuevos como
+\texttt{202.12.35.14} (7,3M, TCP 443) y \texttt{203.90.235.204} (5,6M, casi
+todo ICMP), y flujos GRE (protocolo 47) en \texttt{203.90.246.52} y
+\texttt{204.50.134.30}; en el d\'ia 26 los mayores eran
+\texttt{202.83.161.53} (16,2M, TCP 443) y \texttt{203.76.138.16} (5,2M, ICMP).
+El cambio es de destinos y, entre los grandes flujos, tambi\'en de mezcla de
+protocolos.
+
+\begin{table}[H]
+\centering
+\small
+\caption{IPs destino con mayor contribuci\'on a $L$ entre los d\'ias 26 y 30
+(referencia exacta), y protocolos observados en cada d\'ia.}
+\label{tab:top}
+\input{figuras/tabla_top.tex}
+\end{table}
 
 \section{Preguntas obligatorias}
-\textbf{1.} La 1-estabilidad de Cauchy implica que cada proyección $y_j=(C(\mathbf{a-b}))_j$ es $\|\mathbf{a-b}\|_1$ multiplicado por una Cauchy estándar; la mediana de $|X_j|$ es 1, por lo que la mediana de las $k$ observaciones estima $\|\mathbf{a-b}\|_1$. El promedio no sirve porque la Cauchy no tiene media/varianza finitas y colas pesadas dominan el promedio.
 
-\textbf{2.} El error relativo típico escala como $\pi/(2\sqrt{k})$ (p.\,ej. 0.28, 0.14, 0.07 para $k=32,128,512$), independiente en forma ideal de $T$ salvo efectos de pocos paquetes por intervalo (más ruido estadístico muestral); en CMS/CountSketch el error depende de colisiones y de la distribución, mientras aquí se estima una norma global con ese comportamiento.
+\textbf{1. 1-estabilidad y mediana.} Si $X_j$ son Cauchy i.i.d., la
+1-estabilidad da $(y_a-y_b)_j=\|a-b\|_1 X_j$. Como
+$\operatorname{mediana}(|X|)=\tan(\pi/4)=1$, la mediana de las $k$ mediciones
+converge a $\|a-b\|_1$. El promedio no sirve porque la Cauchy no tiene media
+ni varianza finitas: unas pocas colas muy pesadas dominan la suma y el error
+no decrece con $k$. En nuestros datos, el error de la mediana baj\'o de
+$22.1\%$ con $k=32$ a $5.2\%$ con $k=512$, mientras que
+un promedio de cocientes Cauchy ser\'ia inestable.
 
-\textbf{3.} Dos routers deben usar la misma semilla $\sigma$ (y mismo $k$) para que la matriz implícita $C$ sea idéntica; de lo contrario las proyecciones no son comparables y la linealidad no aplica entre sus sketches.
+\textbf{2. Comparaci\'on con $\pi/(2\sqrt{k})$ y con CMS/CountSketch.} Los
+errores observados en la Tabla~\ref{tab:act21} siguen aproximadamente la escala
+$\pi/(2\sqrt{k})=0.278,0.139,0.069$ para $k=32,128,512$. No se aprecia una
+dependencia fuerte con $T$; con $T$ peque\~no hay m\'as comparaciones y el
+error por intervalo es algo m\'as ruidoso. En CMS/CountSketch de la Tarea 1 el
+error depende de las colisiones y de la distribuci\'on de frecuencias (y de la
+norma $\ell_2$ en CountSketch), mientras que aqu\'i el error relativo es una
+propiedad del estimador de mediana y escala con $1/\sqrt{k}$ de forma
+independiente del tr\'afico.
 
-\textbf{4.} $\|\mathbf{a-b}\|_1$ mide cambio total en la composición por IP (suma de diferencias absolutas de cuentas); $|N_a-N_b|$ solo diferencia de volumen total. Ejemplo: ambos intervalos con 1000 paquetes pero en el primero todo a IP1 y en el segundo todo a IP2: $|N_a-N_b|=0$ pero $\|\mathbf{a-b}\|_1=2000$.
+\textbf{3. Misma semilla entre routers.} Dos routers deben usar la misma
+$\sigma$ y el mismo $k$ para que ambos reconstruyan exactamente la misma matriz
+$C$. Si las semillas difieren, cada uno usa pesos distintos para la misma IP y
+la resta de sketches no corresponde a $C(a-b)$; la linealidad y la
+1-estabilidad dejan de aplicar. La prueba con $\sigma=42$ y $\sigma=43$ de la
+secci\'on anterior lo ilustra.
+
+\textbf{4. $\|a-b\|_1$ versus $|N_a-N_b|$.} $\|a-b\|_1$ suma las diferencias
+absolutas por IP y detecta redistribuciones de tr\'afico; $|N_a-N_b|$ solo ve
+el cambio de volumen total. Ejemplo: dos intervalos con 1000 paquetes cada uno,
+el primero todo a la IP 1 y el segundo todo a la IP 2, tienen
+$|N_a-N_b|=0$ pero $\|a-b\|_1=2000$. En las trazas, los d\'ias 25 y 26 tienen
+casi el mismo n\'umero de paquetes, pero $L/|N_A-N_B|$ es
+$136.9$ con el exacto ($\hat L/|N_A-N_B|=130.2$), mostrando que el cambio real
+es de composici\'on.
 
 \section{Conclusiones}
-(Usar plantilla en \texttt{conclusiones.md} y ajustar con resultados finales.)
+El sketch de Cauchy estima $\|a-b\|_1$ con memoria $O(k)$ y sin depender del
+n\'umero de IPs. El error relativo medio baja de $22.1\%$ ($k=32$) a $10.1\%$
+($k=128$) y $5.2\%$ ($k=512$), siguiendo la escala $\pi/(2\sqrt{k})$, y no
+muestra una dependencia fuerte con $T$. El cach\'e de tama\~no fijo reproduce la
+actualizaci\'on paquete a paquete (diferencia relativa $7.75\times10^{-12}$) y
+reduce el n\'umero de actualizaciones al sketch. Entre d\'ias, el cambio de
+composici\'on es enorme comparado con la diferencia de volumen total, y solo se
+detecta con $\|a-b\|_1$; adem\'as es imprescindible usar la misma semilla y el
+mismo $k$ en ambos lados. La tabla exacta necesitar\'ia decenas de MiB por
+intervalo, mientras que dos sketches con $k=512$ ocupan solo 8 KiB.
 
 \end{document}
