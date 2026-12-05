@@ -29,4 +29,4 @@ sin cambiar el resultado. Comparando días [X] y [Y] con `T = 60 s`, el cambio e
 `O(k)` independiente del número de IPs, a costa de un error aleatorio controlado por `k`.
 
 > Nota: los números de la primera sección son de la traza de ejemplo `traza.bin`. Para el informe
-> final use las trazas MAWI (días 25/26/30) y los CSV generados por `run_experiments.py`.
+> final use las trazas MAWI (días 25/26/30) y los CSV generados por `scripts/run_experiments.py`.

@@ -1,5 +1,5 @@
 // Cuenta IPs destino distintas en una traza y el maximo por intervalo.
-// Uso: ./distinct_dst <traza.bin> <T_seg>
+// Uso: bin/distinct_dst <traza.bin> <T_seg>
 // Sirve para estimar la memoria de la tabla hash exacta (una entrada por IP).
 #include "record.h"
 #include <cstdio>

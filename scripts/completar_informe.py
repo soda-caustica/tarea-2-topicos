@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Reemplaza los tokens [[...]] de informe.tex y presentacion.tex con cifras
+"""Reemplaza los tokens [[...]] de docs/informe.tex y docs/presentacion.tex con cifras
 reales leidas de resultados_act2/.
 
 Es idempotente: si un token ya no aparece, lo ignora. Se ejecuta despues de
-run_experiments.py y graficar.py.
+scripts/run_experiments.py y scripts/graficar.py.
 
 Uso:
-  python3 completar_informe.py --outdir resultados_act2
+  python3 scripts/completar_informe.py --outdir resultados_act2
 """
 import argparse
 import csv
@@ -205,7 +205,7 @@ def reemplazar(path, valores):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--outdir", default="resultados_act2")
-    ap.add_argument("--archivos", default="informe.tex,presentacion.tex")
+    ap.add_argument("--archivos", default="docs/informe.tex,docs/presentacion.tex")
     args = ap.parse_args()
 
     valores = cargar(args.outdir)

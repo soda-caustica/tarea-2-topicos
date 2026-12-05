@@ -1,5 +1,5 @@
 // Referencia exacta de ||x_A,q - x_B,q||_1 para dos trazas alineadas por intervalo.
-// Uso: ./exact_compare <trazaA.bin> <trazaB.bin> <T_seg>
+// Uso: bin/exact_compare <trazaA.bin> <trazaB.bin> <T_seg>
 // Cada traza usa su propio t0 y se comparan solo los intervalos cerrados comunes.
 // Imprime CSV: q,NA,NB,Lq,rq
 #include "record.h"

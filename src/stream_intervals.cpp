@@ -1,5 +1,5 @@
 // Algoritmo 2: cambio de trafico entre intervalos consecutivos con Cauchy sketch.
-// Uso: ./sketch_intervals <traza.bin> <T_seg> <k> <sigma> <B> [max_paquetes] [cerrar_ultimo]
+// Uso: bin/sketch_intervals <traza.bin> <T_seg> <k> <sigma> <B> [max_paquetes] [cerrar_ultimo]
 //   B <= 0 significa sin cache (Actualizar por cada paquete).
 //   cerrar_ultimo = 1 hace Vaciar y emite tambien el ultimo intervalo (util para
 //   comparar trazas completas; el Algoritmo 2 original deja el ultimo abierto).

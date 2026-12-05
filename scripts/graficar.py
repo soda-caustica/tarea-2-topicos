@@ -2,7 +2,7 @@
 """Genera las figuras y tablas LaTeX del informe a partir de resultados_act2.
 
 Uso:
-  python3 graficar.py --outdir resultados_act2 --figdir figuras
+  python3 scripts/graficar.py --outdir resultados_act2 --figdir docs/figuras
 """
 import argparse
 import csv
@@ -316,7 +316,7 @@ def tablas(outdir, figdir, B):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--outdir", default="resultados_act2")
-    ap.add_argument("--figdir", default="figuras")
+    ap.add_argument("--figdir", default="docs/figuras")
     ap.add_argument("--Ts", default="10,30,60,120")
     ap.add_argument("--B", type=int, default=4096)
     args = ap.parse_args()

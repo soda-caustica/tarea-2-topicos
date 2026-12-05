@@ -1,36 +1,49 @@
 CXX = g++
 CXXFLAGS = -O2 -std=c++17 -Wall
+SRC = src
+BIN = bin
 
 .PHONY: all clean
 
-all: verify trace_info distinct_dst exact_ref sketch_intervals compare_traces compare_intervals exact_compare top_contributors
+all: $(BIN)/verify $(BIN)/trace_info $(BIN)/distinct_dst $(BIN)/exact_ref \
+     $(BIN)/sketch_intervals $(BIN)/compare_traces $(BIN)/compare_intervals \
+     $(BIN)/exact_compare $(BIN)/top_contributors
 
-verify: verify_main.cpp cauchy.cpp cache.cpp cauchy.h cache.h
-	$(CXX) $(CXXFLAGS) -o $@ verify_main.cpp cauchy.cpp cache.cpp
+$(BIN)/verify: $(SRC)/verify_main.cpp $(SRC)/cauchy.cpp $(SRC)/cache.cpp $(SRC)/cauchy.h $(SRC)/cache.h
+	@mkdir -p $(BIN)
+	$(CXX) $(CXXFLAGS) -o $@ $(SRC)/verify_main.cpp $(SRC)/cauchy.cpp $(SRC)/cache.cpp
 
-trace_info: trace_info.cpp record.h
-	$(CXX) $(CXXFLAGS) -o $@ trace_info.cpp
+$(BIN)/trace_info: $(SRC)/trace_info.cpp $(SRC)/record.h
+	@mkdir -p $(BIN)
+	$(CXX) $(CXXFLAGS) -o $@ $(SRC)/trace_info.cpp
 
-distinct_dst: distinct_dst.cpp record.h
-	$(CXX) $(CXXFLAGS) -o $@ distinct_dst.cpp
+$(BIN)/distinct_dst: $(SRC)/distinct_dst.cpp $(SRC)/record.h
+	@mkdir -p $(BIN)
+	$(CXX) $(CXXFLAGS) -o $@ $(SRC)/distinct_dst.cpp
 
-exact_ref: reference.cpp exact.cpp record.h exact.h
-	$(CXX) $(CXXFLAGS) -o $@ reference.cpp exact.cpp
+$(BIN)/exact_ref: $(SRC)/reference.cpp $(SRC)/exact.cpp $(SRC)/record.h $(SRC)/exact.h
+	@mkdir -p $(BIN)
+	$(CXX) $(CXXFLAGS) -o $@ $(SRC)/reference.cpp $(SRC)/exact.cpp
 
-sketch_intervals: stream_intervals.cpp cauchy.cpp cache.cpp record.h cauchy.h cache.h
-	$(CXX) $(CXXFLAGS) -o $@ stream_intervals.cpp cauchy.cpp cache.cpp
+$(BIN)/sketch_intervals: $(SRC)/stream_intervals.cpp $(SRC)/cauchy.cpp $(SRC)/cache.cpp $(SRC)/record.h $(SRC)/cauchy.h $(SRC)/cache.h
+	@mkdir -p $(BIN)
+	$(CXX) $(CXXFLAGS) -o $@ $(SRC)/stream_intervals.cpp $(SRC)/cauchy.cpp $(SRC)/cache.cpp
 
-compare_traces: compare.cpp cauchy.cpp cache.cpp record.h cauchy.h cache.h
-	$(CXX) $(CXXFLAGS) -o $@ compare.cpp cauchy.cpp cache.cpp
+$(BIN)/compare_traces: $(SRC)/compare.cpp $(SRC)/cauchy.cpp $(SRC)/cache.cpp $(SRC)/record.h $(SRC)/cauchy.h $(SRC)/cache.h
+	@mkdir -p $(BIN)
+	$(CXX) $(CXXFLAGS) -o $@ $(SRC)/compare.cpp $(SRC)/cauchy.cpp $(SRC)/cache.cpp
 
-compare_intervals: compare_intervals.cpp cauchy.cpp cache.cpp record.h cauchy.h cache.h
-	$(CXX) $(CXXFLAGS) -o $@ compare_intervals.cpp cauchy.cpp cache.cpp
+$(BIN)/compare_intervals: $(SRC)/compare_intervals.cpp $(SRC)/cauchy.cpp $(SRC)/cache.cpp $(SRC)/record.h $(SRC)/cauchy.h $(SRC)/cache.h
+	@mkdir -p $(BIN)
+	$(CXX) $(CXXFLAGS) -o $@ $(SRC)/compare_intervals.cpp $(SRC)/cauchy.cpp $(SRC)/cache.cpp
 
-exact_compare: exact_compare.cpp exact.cpp record.h exact.h
-	$(CXX) $(CXXFLAGS) -o $@ exact_compare.cpp exact.cpp
+$(BIN)/exact_compare: $(SRC)/exact_compare.cpp $(SRC)/exact.cpp $(SRC)/record.h $(SRC)/exact.h
+	@mkdir -p $(BIN)
+	$(CXX) $(CXXFLAGS) -o $@ $(SRC)/exact_compare.cpp $(SRC)/exact.cpp
 
-top_contributors: topk_contrib.cpp record.h
-	$(CXX) $(CXXFLAGS) -o $@ topk_contrib.cpp
+$(BIN)/top_contributors: $(SRC)/topk_contrib.cpp $(SRC)/record.h
+	@mkdir -p $(BIN)
+	$(CXX) $(CXXFLAGS) -o $@ $(SRC)/topk_contrib.cpp
 
 clean:
-	rm -f verify trace_info distinct_dst exact_ref sketch_intervals compare_traces compare_intervals exact_compare top_contributors
+	rm -rf $(BIN)

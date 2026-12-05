@@ -12,7 +12,7 @@ Genera:
   - resumen_dias.txt y resumen_dias.csv
 
 Ejemplo:
-  python3 run_experiments.py \
+  python3 scripts/run_experiments.py \
     --trace25 traza25.bin --trace26 traza26.bin --trace30 traza30.bin \
     --outdir resultados_act2 --B 4096 --jobs 2
 """
@@ -127,14 +127,14 @@ def parse_phi(stderr):
 def actividad_21(trace26, outdir, Ts, ks, semillas, B, jobs, force):
     print("=== Actividad 2.1: intervalos consecutivos (dia 26) ===", flush=True)
     info_path = os.path.join(outdir, "info_traza26.txt")
-    correr(["./trace_info", trace26], stdout_path=info_path)
+    correr(["bin/trace_info", trace26], stdout_path=info_path)
     info = leer_info(info_path)
 
     exactos = {}
     for T in Ts:
         ex = os.path.join(outdir, f"exact_T{T}.csv")
         if force or not os.path.exists(ex):
-            correr(["./exact_ref", trace26, str(T)], stdout_path=ex)
+            correr(["bin/exact_ref", trace26, str(T)], stdout_path=ex)
         exactos[T] = ex
 
     tareas = []
@@ -147,7 +147,7 @@ def actividad_21(trace26, outdir, Ts, ks, semillas, B, jobs, force):
     def una(tarea):
         T, k, s, sk = tarea
         if force or not os.path.exists(sk):
-            correr(["./sketch_intervals", trace26, str(T), str(k), str(s), str(B)],
+            correr(["bin/sketch_intervals", trace26, str(T), str(k), str(s), str(B)],
                    stdout_path=sk)
         return tarea
 
@@ -200,7 +200,7 @@ def actividad_21(trace26, outdir, Ts, ks, semillas, B, jobs, force):
             f.write(f"{T},{d['Q']},{d['comparaciones']},{emitidas[T]},{d['N1']}\n")
     # Memoria maxima de la tabla exacta para cada T (IPs destino distintas).
     for T in Ts:
-        correr(["./distinct_dst", trace26, str(T)],
+        correr(["bin/distinct_dst", trace26, str(T)],
                stdout_path=os.path.join(outdir, f"distinct26_T{T}.txt"))
     return info
 
@@ -211,9 +211,9 @@ def verificacion_cache(trace26, outdir, info):
     maxp = 4 * N1
     con = os.path.join(outdir, "cache_T10.csv")
     sin = os.path.join(outdir, "nocache_T10.csv")
-    correr(["./sketch_intervals", trace26, "10", "128", "42", "4096", str(maxp), "1"],
+    correr(["bin/sketch_intervals", trace26, "10", "128", "42", "4096", str(maxp), "1"],
            stdout_path=con)
-    correr(["./sketch_intervals", trace26, "10", "128", "42", "0", str(maxp), "1"],
+    correr(["bin/sketch_intervals", trace26, "10", "128", "42", "0", str(maxp), "1"],
            stdout_path=sin)
     a = {int(r["q"]): float(r["Lhat"]) for r in leer_csv(con)}
     b = {int(r["q"]): float(r["Lhat"]) for r in leer_csv(sin)}
@@ -240,14 +240,14 @@ def cache_throughput(trace26, outdir, info, sigma, B, jobs):
     def un_cache(b):
         sk = os.path.join(outdir, f"cacheperf_T60_k512_B{b}.csv")
         err = os.path.join(outdir, f"cacheperf_T60_k512_B{b}.stderr")
-        dt, stderr = correr(["./sketch_intervals", trace26, str(T), str(k),
+        dt, stderr = correr(["bin/sketch_intervals", trace26, str(T), str(k),
                              str(sigma), str(b), "0", "1"], stdout_path=sk, stderr_path=err)
         return b, "traza completa", total, parse_phi(stderr), dt, total / dt
 
     def sin_cache():
         sk0 = os.path.join(outdir, "cacheperf_T60_k512_B0.csv")
         err0 = os.path.join(outdir, "cacheperf_T60_k512_B0.stderr")
-        dt0, stderr0 = correr(["./sketch_intervals", trace26, str(T), str(k),
+        dt0, stderr0 = correr(["bin/sketch_intervals", trace26, str(T), str(k),
                                str(sigma), "0", str(N1), "1"],
                               stdout_path=sk0, stderr_path=err0)
         return 0, "primer intervalo", N1, parse_phi(stderr0), dt0, N1 / dt0
@@ -286,32 +286,32 @@ def comparar_dias(outdir, trace25, trace26, trace30, B, sigma, jobs):
     pares = [("25", "26", trace25, trace26), ("26", "30", trace26, trace30)]
 
     tareas = []
-    tareas.append(("./trace_info", [trace25],
+    tareas.append(("bin/trace_info", [trace25],
                    os.path.join(outdir, "info_traza25.txt"), None))
-    tareas.append(("./trace_info", [trace30],
+    tareas.append(("bin/trace_info", [trace30],
                    os.path.join(outdir, "info_traza30.txt"), None))
-    tareas.append(("./exact_ref", [trace25, str(T)], exactos["25"], None))
-    tareas.append(("./exact_ref", [trace26, str(T)], exactos["26"], None))
-    tareas.append(("./exact_ref", [trace30, str(T)], exactos["30"], None))
-    tareas.append(("./distinct_dst", [trace25, str(T)],
+    tareas.append(("bin/exact_ref", [trace25, str(T)], exactos["25"], None))
+    tareas.append(("bin/exact_ref", [trace26, str(T)], exactos["26"], None))
+    tareas.append(("bin/exact_ref", [trace30, str(T)], exactos["30"], None))
+    tareas.append(("bin/distinct_dst", [trace25, str(T)],
                    os.path.join(outdir, "distinct25_T60.txt"), None))
-    tareas.append(("./distinct_dst", [trace26, str(T)],
+    tareas.append(("bin/distinct_dst", [trace26, str(T)],
                    os.path.join(outdir, "distinct26_T60.txt"), None))
-    tareas.append(("./distinct_dst", [trace30, str(T)],
+    tareas.append(("bin/distinct_dst", [trace30, str(T)],
                    os.path.join(outdir, "distinct30_T60.txt"), None))
     for a, b, ta, tb in pares:
-        tareas.append(("./exact_compare", [ta, tb, str(T)],
+        tareas.append(("bin/exact_compare", [ta, tb, str(T)],
                        os.path.join(outdir, f"exact_{a}_{b}_T{T}.csv"), None))
-        tareas.append(("./compare_intervals",
+        tareas.append(("bin/compare_intervals",
                        [ta, tb, str(T), str(k), str(sigma), str(B)],
                        os.path.join(outdir, f"sk_{a}_{b}_T{T}_k{k}.csv"), None))
-        tareas.append(("./compare_traces", [ta, tb, str(k), str(sigma), str(B)],
+        tareas.append(("bin/compare_traces", [ta, tb, str(k), str(sigma), str(B)],
                        os.path.join(outdir, f"completa_{a}_{b}.csv"),
                        os.path.join(outdir, f"completa_{a}_{b}.txt")))
-        tareas.append(("./top_contributors", [ta, tb, "20"],
+        tareas.append(("bin/top_contributors", [ta, tb, "20"],
                        os.path.join(outdir, f"top_{a}_{b}.csv"),
                        os.path.join(outdir, f"top_{a}_{b}.txt")))
-    tareas.append(("./compare_intervals",
+    tareas.append(("bin/compare_intervals",
                    [trace25, trace26, str(T), str(k), str(sigma), str(B), str(sigma + 1)],
                    os.path.join(outdir, f"sk_25_26_T{T}_k{k}_semillas_distintas.csv"),
                    None))
@@ -421,7 +421,7 @@ def main():
     sigma = int(args.sigma)
 
     os.makedirs(args.outdir, exist_ok=True)
-    correr(["./verify"], stdout_path=os.path.join(args.outdir, "verificacion.txt"))
+    correr(["bin/verify"], stdout_path=os.path.join(args.outdir, "verificacion.txt"))
 
     info = actividad_21(args.trace26, args.outdir, Ts, ks, semillas, B,
                         args.jobs, args.force)

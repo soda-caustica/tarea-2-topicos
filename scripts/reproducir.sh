@@ -5,7 +5,7 @@
 #   - g++ con C++17
 #   - python3 con matplotlib (para las figuras)
 #   - latexmk/pdflatex (opcional, solo para compilar el informe)
-#   - las trazas MAWI convertidas con pcap2bin en el directorio actual:
+#   - las trazas MAWI convertidas con pcap2bin en la raíz del repositorio:
 #       traza25.bin, traza26.bin, traza30.bin
 #     (o indicar otro directorio/archivos con TRACE_DIR/TRACE25/TRACE26/TRACE30)
 #
@@ -14,14 +14,14 @@
 # cuántos procesos se ejecutan en paralelo (por defecto 2).
 set -e
 
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 
 TRACE_DIR="${TRACE_DIR:-.}"
 TRACE25="${TRACE25:-$TRACE_DIR/traza25.bin}"
 TRACE26="${TRACE26:-$TRACE_DIR/traza26.bin}"
 TRACE30="${TRACE30:-$TRACE_DIR/traza30.bin}"
 OUTDIR="${OUTDIR:-resultados_act2}"
-FIGDIR="${FIGDIR:-figuras}"
+FIGDIR="${FIGDIR:-docs/figuras}"
 JOBS="${JOBS:-2}"
 
 for f in "$TRACE25" "$TRACE26" "$TRACE30"; do
@@ -37,20 +37,20 @@ make
 
 echo "== verificaciones del sketch y del cache =="
 mkdir -p "$OUTDIR"
-./verify | tee "$OUTDIR/verificacion.txt"
+./bin/verify | tee "$OUTDIR/verificacion.txt"
 
 echo "== experimentos (esto puede tardar horas) =="
-python3 run_experiments.py \
+python3 scripts/run_experiments.py \
     --trace25 "$TRACE25" --trace26 "$TRACE26" --trace30 "$TRACE30" \
     --outdir "$OUTDIR" --B 4096 --jobs "$JOBS" --force
 
 echo "== figuras y tablas LaTeX =="
-python3 graficar.py --outdir "$OUTDIR" --figdir "$FIGDIR"
+python3 scripts/graficar.py --outdir "$OUTDIR" --figdir "$FIGDIR"
 
 if command -v latexmk >/dev/null 2>&1; then
     echo "== compilando informe y presentacion =="
-    latexmk -pdf -interaction=nonstopmode informe.tex
-    latexmk -pdf -interaction=nonstopmode presentacion.tex
+    latexmk -cd -pdf -interaction=nonstopmode docs/informe.tex
+    latexmk -cd -pdf -interaction=nonstopmode docs/presentacion.tex
 fi
 
 echo "== listo: resultados en $OUTDIR, figuras/tablas en $FIGDIR =="

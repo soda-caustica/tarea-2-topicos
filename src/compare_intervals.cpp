@@ -1,5 +1,5 @@
 // Compara los intervalos alineados de dos trazas (mismo k; sigma opcional distinta).
-// Uso: ./compare_intervals <trazaA.bin> <trazaB.bin> <T_seg> <k> <sigmaA> <B> [sigmaB]
+// Uso: bin/compare_intervals <trazaA.bin> <trazaB.bin> <T_seg> <k> <sigmaA> <B> [sigmaB]
 // Cada traza usa su propio t0, de modo que q es el mismo minuto desde el inicio.
 // Emite solo los intervalos cerrados presentes en ambas: q = 1 .. min(QA,QB)-1.
 // Imprime CSV: q,NA,NB,Lhat,rhat

@@ -1,5 +1,5 @@
 // Compara dos trazas completas con Cauchy sketch (linealidad: se suma todo).
-// Uso: ./compare_traces <trazaA.bin> <trazaB.bin> <k> <sigma> <B>
+// Uso: bin/compare_traces <trazaA.bin> <trazaB.bin> <k> <sigma> <B>
 // Imprime: NA,NB,Lhat,|NA-NB|,rhat
 #include "record.h"
 #include "cauchy.h"

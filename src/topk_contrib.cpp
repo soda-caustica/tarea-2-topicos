@@ -1,6 +1,6 @@
 // IPs destino que mas contribuyen a ||a-b||_1 entre dos trazas completas,
 // con una caracterizacion del trafico de esas IPs (protocolo y puertos).
-// Uso: ./top_contributors <trazaA.bin> <trazaB.bin> <topN>
+// Uso: bin/top_contributors <trazaA.bin> <trazaB.bin> <topN>
 // Imprime CSV con la IP en formato decimal y los puertos mas frecuentes.
 #include "record.h"
 #include <cstdio>

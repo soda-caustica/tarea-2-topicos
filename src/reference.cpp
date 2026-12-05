@@ -1,5 +1,5 @@
 // Referencia exacta: cuenta IPs de destino por intervalo y calcula Nq y Lq.
-// Uso: ./exact_ref <traza.bin> <T_segundos> [max_paquetes]
+// Uso: bin/exact_ref <traza.bin> <T_segundos> [max_paquetes]
 // Imprime CSV: q,Nq,Nprev,Lq,rq
 #include "record.h"
 #include "exact.h"

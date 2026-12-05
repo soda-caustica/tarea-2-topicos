@@ -1,5 +1,5 @@
 // Resume una traza binaria: duracion, paquetes y numero de intervalos por T.
-// Uso: ./trace_info <traza.bin> [T1 T2 ...]
+// Uso: bin/trace_info <traza.bin> [T1 T2 ...]
 // Imprime la duracion D, el total de paquetes y, para cada T, Q y Q-2
 // comparaciones (el primero no tiene anterior y el ultimo queda abierto).
 #include "record.h"

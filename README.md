@@ -6,54 +6,70 @@ días), usando memoria independiente del número de IPs. Incluye la referencia
 exacta, el experimento completo con las trazas MAWI y la generación de las
 figuras/tablas del informe.
 
+## Estructura
+
+- `src/`: código C++17 y cabeceras.
+- `scripts/`: scripts Python y `reproducir.sh`.
+- `docs/`: informe, presentación, enunciado, notas y `docs/figuras/`.
+- `bin/`: ejecutables compilados (ignorado por git).
+- `resultados_act2/`: CSV/TXT generados (ignorado por git).
+
 ## Requisitos
 
 Versiones usadas para generar los resultados del informe:
 
 - `g++` (GCC) 15.3.1 con C++17; cualquier GCC/Clang reciente con C++17 sirve.
-- `python3` 3.14.8 (biblioteca estándar) para `run_experiments.py` y
-  `error_summary.py`.
-- `matplotlib` 3.11.2 para `graficar.py` (figuras del informe).
+- `python3` 3.14.8 (biblioteca estándar) para `scripts/run_experiments.py` y
+  `scripts/error_summary.py`.
+- `matplotlib` 3.11.2 para `scripts/graficar.py` (figuras del informe).
 - Opcional: `pcap2bin` para convertir los `.pcap.gz`.
-- Opcional: `latexmk` 4.88 / `pdflatex` para compilar `informe.tex` y
-  `presentacion.tex`.
+- Opcional: `latexmk` 4.88 / `pdflatex` para compilar `docs/informe.tex` y
+  `docs/presentacion.tex`.
 
 ## Archivos
 
-- `cauchy.h`, `cauchy.cpp`: `splitmix64`, generación determinista de
+- `src/cauchy.h`, `src/cauchy.cpp`: `splitmix64`, generación determinista de
   `Entrada(sigma,j,IP)` según el Algoritmo 1 del enunciado y `CauchySketch`
   (`update`, `reset`, `estimate_l1`).
-- `cache.h`, `cache.cpp`: caché de tamaño fijo con pares (IP, cuenta).
+- `src/cache.h`, `src/cache.cpp`: caché de tamaño fijo con pares (IP, cuenta).
   `B <= 0` desactiva el caché.
-- `exact.h`, `exact.cpp`: distancia L1 exacta entre dos tablas IP → cuenta.
-- `record.h`: registro de 24 bytes que emite `pcap2bin`.
-- `reference.cpp` (`exact_ref`): referencia exacta por intervalos (`q,Nq,Nprev,Lq,rq`).
-- `stream_intervals.cpp` (`sketch_intervals`): Algoritmo 2 (sketch actual/anterior
+- `src/exact.h`, `src/exact.cpp`: distancia L1 exacta entre dos tablas IP → cuenta.
+- `src/record.h`: registro de 24 bytes que emite `pcap2bin`.
+- `src/reference.cpp` (`exact_ref`): referencia exacta por intervalos (`q,Nq,Nprev,Lq,rq`).
+- `src/stream_intervals.cpp` (`sketch_intervals`): Algoritmo 2 (sketch actual/anterior
   y caché) para intervalos consecutivos.
-- `compare.cpp` (`compare_traces`): compara dos trazas completas usando la
+- `src/compare.cpp` (`compare_traces`): compara dos trazas completas usando la
   linealidad del sketch.
-- `compare_intervals.cpp` (`compare_intervals`): compara los intervalos alineados
+- `src/compare_intervals.cpp` (`compare_intervals`): compara los intervalos alineados
   de dos trazas (días distintos), con semilla igual o distinta por día.
-- `exact_compare.cpp` (`exact_compare`): referencia exacta de `||x_A,q - x_B,q||_1`
+- `src/exact_compare.cpp` (`exact_compare`): referencia exacta de `||x_A,q - x_B,q||_1`
   para dos trazas alineadas.
-- `topk_contrib.cpp` (`top_contributors`): IPs destino que más contribuyen a `L`,
+- `src/topk_contrib.cpp` (`top_contributors`): IPs destino que más contribuyen a `L`,
   con protocolos y puertos más frecuentes.
-- `trace_info.cpp` (`trace_info`): duración, paquetes y número de intervalos por `T`.
-- `distinct_dst.cpp` (`distinct_dst`): IPs destino distintas por intervalo (para
+- `src/trace_info.cpp` (`trace_info`): duración, paquetes y número de intervalos por `T`.
+- `src/distinct_dst.cpp` (`distinct_dst`): IPs destino distintas por intervalo (para
   estimar la memoria de la tabla exacta).
-- `verify_main.cpp` (`verify`): verificación de pesos, sketch y caché.
-- `error_summary.py`: error relativo medio, percentil 95 y desviación estándar.
-- `run_experiments.py`: ejecuta todas las actividades 2.1 y 2.2 y deja los CSV.
-- `graficar.py`: genera figuras PDF y tablas LaTeX a partir de los resultados.
-- `reproducir.sh`: compila, corre todos los experimentos y genera figuras/tablas.
-- `informe.tex`, `presentacion.tex`: informe y presentación con los resultados.
-- `figuras/`: figuras y tablas LaTeX generadas por `graficar.py`.
-- `conclusiones.md`, `RESULTADOS_NOTA.md`: resumen de resultados y comandos.
+- `src/verify_main.cpp` (`verify`): verificación de pesos, sketch y caché.
+- `scripts/error_summary.py`: error relativo medio, percentil 95 y desviación estándar.
+- `scripts/run_experiments.py`: ejecuta todas las actividades 2.1 y 2.2 y deja los CSV.
+- `scripts/graficar.py`: genera figuras PDF y tablas LaTeX a partir de los resultados.
+- `scripts/completar_informe.py`: reemplaza tokens del informe y la presentación.
+- `scripts/reproducir.sh`: compila, corre todos los experimentos y genera figuras/tablas.
+- `docs/informe.tex`, `docs/presentacion.tex`: informe y presentación con los resultados.
+- `docs/figuras/`: figuras y tablas LaTeX generadas por `graficar.py`.
+- `docs/conclusiones.md`, `docs/RESULTADOS_NOTA.md`: resumen de resultados y comandos.
+- `docs/Tarea2_2026_TMGVD.pdf`: enunciado de la tarea.
 
 ## Compilación
 
 ```bash
 make
+```
+
+Los ejecutables quedan en `bin/`. Para borrarlos:
+
+```bash
+make clean
 ```
 
 ## Trazas
@@ -91,61 +107,61 @@ zcat 201801301400.pcap.gz | pcap2bin > traza30.bin
 
 ```bash
 # Referencia exacta cada T segundos: q,Nq,Nprev,Lq,rq
-./exact_ref <traza.bin> <T_seg> [max_paquetes]
+./bin/exact_ref <traza.bin> <T_seg> [max_paquetes]
 
 # Sketch cada T segundos: q,NA,NP,Lhat
 # B <= 0 desactiva el caché; cerrar_ultimo=1 también cierra el último intervalo.
-./sketch_intervals <traza.bin> <T_seg> <k> <sigma> <B> [max_paquetes] [cerrar_ultimo]
+./bin/sketch_intervals <traza.bin> <T_seg> <k> <sigma> <B> [max_paquetes] [cerrar_ultimo]
 
 # Comparación de dos trazas completas: NA,NB,Lhat,|NA-NB|,rhat
-./compare_traces <trazaA.bin> <trazaB.bin> <k> <sigma> <B>
+./bin/compare_traces <trazaA.bin> <trazaB.bin> <k> <sigma> <B>
 
 # Intervalos alineados de dos trazas: q,NA,NB,Lhat,rhat
-./compare_intervals <trazaA.bin> <trazaB.bin> <T_seg> <k> <sigmaA> <B> [sigmaB]
+./bin/compare_intervals <trazaA.bin> <trazaB.bin> <T_seg> <k> <sigmaA> <B> [sigmaB]
 
 # Referencia exacta por intervalo entre dos trazas: q,NA,NB,Lq,rq
-./exact_compare <trazaA.bin> <trazaB.bin> <T_seg>
+./bin/exact_compare <trazaA.bin> <trazaB.bin> <T_seg>
 
 # Top IPs que más aportan a L, con protocolos y puertos
-./top_contributors <trazaA.bin> <trazaB.bin> <topN>
+./bin/top_contributors <trazaA.bin> <trazaB.bin> <topN>
 
 # Información de la traza y memoria de la tabla exacta
-./trace_info <traza.bin>
-./distinct_dst <traza.bin> <T_seg>
+./bin/trace_info <traza.bin>
+./bin/distinct_dst <traza.bin> <T_seg>
 
 # Verificaciones básicas
-./verify
+./bin/verify
 ```
 
 Ejemplo:
 
 ```bash
-./exact_ref traza26.bin 60 > exacto.csv
-./sketch_intervals traza26.bin 60 128 42 4096 > sketch.csv
-python3 error_summary.py exacto.csv sketch.csv
+./bin/exact_ref traza26.bin 60 > exacto.csv
+./bin/sketch_intervals traza26.bin 60 128 42 4096 > sketch.csv
+python3 scripts/error_summary.py exacto.csv sketch.csv
 ```
 
 ## Experimentos completos
 
-La forma recomendada es `reproducir.sh`, que compila, corre todo y genera las
-figuras/tablas. Las trazas deben estar en el directorio actual como
+La forma recomendada es `scripts/reproducir.sh`, que compila, corre todo y genera
+las figuras/tablas. Las trazas deben estar en la raíz del repositorio como
 `traza25.bin`, `traza26.bin`, `traza30.bin` (o usar `TRACE_DIR`/`TRACE25`/
 `TRACE26`/`TRACE30`).
 
 ```bash
-./reproducir.sh
+./scripts/reproducir.sh
 ```
 
 Equivale a:
 
 ```bash
-python3 run_experiments.py \
+python3 scripts/run_experiments.py \
   --trace25 traza25.bin --trace26 traza26.bin --trace30 traza30.bin \
   --outdir resultados_act2 --B 4096 --jobs 2
-python3 graficar.py --outdir resultados_act2 --figdir figuras
+python3 scripts/graficar.py --outdir resultados_act2 --figdir docs/figuras
 ```
 
-`run_experiments.py` recorre:
+`scripts/run_experiments.py` recorre:
 
 - Actividad 2.1: `T ∈ {10,30,60,120}` s, `k ∈ {32,128,512}` y semillas
   `σ ∈ {1,2,3,4,5}` sobre el día 26.
@@ -162,14 +178,14 @@ paralelo; el valor razonable depende de los núcleos y de la memoria disponible.
 Se pueden correr subconjuntos, por ejemplo:
 
 ```bash
-python3 run_experiments.py --outdir resultados_act2 --Ts 60 --ks 128 \
+python3 scripts/run_experiments.py --outdir resultados_act2 --Ts 60 --ks 128 \
   --seeds 1 --skip-dias --skip-cache
 ```
 
 ## Salidas
 
 Los resultados quedan en `resultados_act2/` (ignorado por git) y las figuras y
-tablas LaTeX en `figuras/`. Los archivos principales son:
+tablas LaTeX en `docs/figuras/`. Los archivos principales son:
 
 - `resumen_act21.csv`, `tabla_T*.txt`, `intervalos_info.txt`.
 - `verificacion.txt`, `verificacion_cache.txt`, `cache_throughput.csv`.
@@ -177,8 +193,13 @@ tablas LaTeX en `figuras/`. Los archivos principales son:
 - `exact_25_26_T60.csv`, `exact_26_30_T60.csv`,
   `sk_*_T60_k512.csv`, `resumen_dias.csv`, `completa_*.csv`.
 - `top_25_26.csv`, `top_26_30.csv`.
-- `figuras/fig_rq_T.pdf`, `fig_error_k.pdf`, `fig_dias_L.pdf`,
-  `fig_r_dias.pdf`, `fig_top_26_30.pdf` y las tablas `figuras/tabla_*.tex`.
+- `docs/figuras/fig_rq_T.pdf`, `docs/figuras/fig_error_k.pdf`,
+  `docs/figuras/fig_dias_L.pdf`, `docs/figuras/fig_r_dias.pdf`,
+  `docs/figuras/fig_top_26_30.pdf` y las tablas `docs/figuras/tabla_*.tex`.
 
-Con esos archivos `informe.tex` y `presentacion.tex` se compilan directamente
-(`latexmk -pdf informe.tex`, `latexmk -pdf presentacion.tex`).
+Con esos archivos se compilan el informe y la presentación:
+
+```bash
+latexmk -cd -pdf docs/informe.tex
+latexmk -cd -pdf docs/presentacion.tex
+```
