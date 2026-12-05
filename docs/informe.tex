@@ -34,7 +34,9 @@ par\'ametro de cach\'e es $B=4096$ salvo en la tabla de $\phi_B$ y throughput.
 \section{Implementaci\'on (Actividad 1)}
 
 \subsection{Sketch de Cauchy}
-La implementaci\'on sigue el Algoritmo 1 del enunciado. Para cada
+La implementaci\'on es en C++17, sin dependencias externas, y deja $k$,
+$\sigma$ y $B$ configurables por l\'inea de comandos. Sigue el Algoritmo 1
+del enunciado. Para cada
 $(\sigma,j,i)$ se calcula
 \[
 s=\operatorname{Mezclar}(\sigma),\quad
@@ -79,8 +81,9 @@ inserta la IP; si el cach\'e est\'a lleno, primero lo vuelca completo al sketch
 y luego inserta. As\'i ning\'un paquete se pierde ni se cuenta dos veces.
 \texttt{Vaciar} convierte cada cuenta $c$ en una sola actualizaci\'on
 $c\,C_{\cdot,i}$, que por linealidad equivale a $c$ actualizaciones unitarias,
-salvo redondeo de punto flotante. La memoria es $O(B)$ y \texttt{Registrar} es
-$O(1)$ esperado.
+salvo redondeo de punto flotante. La memoria es $O(B)$; \texttt{Registrar} es
+$O(1)$ esperado y \texttt{Vaciar} cuesta $O(B)$ m\'as las llamadas a
+\texttt{Actualizar} que realiza.
 
 \subsection{Referencia exacta y verificaci\'on}
 La referencia exacta mantiene una tabla hash IP $\to$ cuenta por intervalo y
@@ -88,11 +91,11 @@ calcula $N_q$ y $L_q=\sum_i |a_{q,i}-a_{q-1,i}|$. Para dos trazas alineadas se
 usa la misma idea con dos tablas y se calcula
 $\|x_{A,q}-x_{B,q}\|_1$. La tabla exacta se usa solo como referencia.
 
-La verificaci\'on (\texttt{./bin/verify}) reproduce los valores del enunciado:
-$\operatorname{Entrada}(42,1,192.168.0.1)=-0.889927650$,
-$\operatorname{Entrada}(42,2,\cdot)=-2.088573016$ y
-$\operatorname{Entrada}(42,3,\cdot)=-26.926917514$. Sobre $10^6$ entradas,
-$\operatorname{mediana}(|C_{j,i}|)=1.00035$. Un sketch con una sola IP de
+La verificaci\'on (\texttt{./bin/verify}) reproduce los tres valores del
+enunciado para $\operatorname{Entrada}(42,j,192.168.0.1)$ con $j=1,2,3$:
+$-0.889927650$, $-2.088573016$ y $-26.926917514$; tambi\'en comprueba que
+una misma terna $(\sigma,j,i)$ entrega siempre el mismo valor. Sobre $10^6$
+entradas, $\operatorname{mediana}(|C_{j,i}|)=1.00035$. Un sketch con una sola IP de
 cuenta $c=1000$ estim\'o $1018.55$ contra un sketch vac\'io (error relativo
 $1.9\%$, consistente con el error aleatorio de $k=256$). La verificaci\'on del
 cach\'e con $T=10$ s, $k=128$ y $B=4096$ dio una diferencia relativa m\'axima
@@ -110,8 +113,8 @@ intervalo para cada $T$; en todos los casos coinciden $Q-2$ y lo emitido.
 \begin{table}[H]
 \centering
 \small
-\caption{Duraci\'on, n\'umero de intervalos $Q$ y comparaciones emitidas para
-la traza del d\'ia 26 ($D=899.927$ s).}
+\caption{N\'umero de intervalos $Q$ y comparaciones emitidas para la traza del
+d\'ia 26 ($D=899.927$ s).}
 \label{tab:intervalos}
 \input{figuras/tabla_intervalos.tex}
 \end{table}
@@ -122,7 +125,9 @@ compara con $\pi/(2\sqrt{k})$. La columna de memoria es el total del
 algoritmo: $2k$ \texttt{double} para los dos sketches activos m\'as el cach\'e,
 que con $B=4096$ ocupa del orden de 128 KiB. La Tabla~\ref{tab:memoria}
 compara esa memoria con la de la tabla hash exacta para el d\'ia 26; la tabla
-exacta necesita decenas de MiB, varios \'ordenes de magnitud m\'as.
+exacta necesita entre 12 y 101 MiB, varios \'ordenes de magnitud m\'as. La
+memoria exacta se estima con 48 bytes por IP y una sola tabla; como la
+referencia mantiene dos tablas, la comparaci\'on es conservadora.
 
 \begin{table}[H]
 \centering
@@ -188,9 +193,9 @@ $\sigma=42$.}
 La Tabla~\ref{tab:dias} compara los intervalos alineados de 25--26 y 26--30
 con $T=60$ s, $k=512$ y $\sigma=42$. Para cada par se muestra el error de
 $\hat L_q$, el error de $\hat r_q$, el $r$ promedio entre d\'ias y el $r$
-promedio entre minutos consecutivos del segundo d\'ia. Tambi\'en se incluye
-$L/|N_A-N_B|$: un valor grande indica que el cambio de composici\'on es mucho
-mayor que el cambio de volumen total.
+promedio entre minutos consecutivos del segundo d\'ia. Para las trazas
+completas se reporta adem\'as $L/|N_A-N_B|$: un valor grande indica que el
+cambio de composici\'on es mucho mayor que el cambio de volumen total.
 
 \begin{table}[H]
 \centering
@@ -242,17 +247,20 @@ mismo $k$ son imprescindibles.
 
 \textbf{Contraste del d\'ia 30.} La Tabla~\ref{tab:top} lista las 8 IPs destino
 que m\'as aportan a $L$ entre los d\'ias 26 y 30, con la composici\'on por
-protocolo en cada d\'ia. El d\'ia 30 tiene 93.170.763 paquetes (8,8\% menos que
-el d\'ia 26), pero $L\approx195$ millones. Las 8 IPs de la tabla suman el 25\%
-de $L$; las 20 mayores, el 35\%. Entre estas \'ultimas, 11 aparecen solo el
+protocolo en cada d\'ia. El cambio 26--30 (exacto $L=195.036.458$) es algo
+menor que el 25--26 ($205.680.305$), pero sigue siendo enorme: el d\'ia 30
+tiene 93.170.763 paquetes (8,8\% menos que el d\'ia 26) y $L$ supera en m\'as
+de 20 veces a $|N_{26}-N_{30}|$. Las 8 IPs de la tabla suman el 25\% de $L$;
+las 20 mayores, el 35\%. Entre estas \'ultimas, 11 aparecen solo el
 d\'ia 26 (41,3M de contribuci\'on) y 9 solo el d\'ia 30 (26,1M). En el d\'ia 30
 aparecen destinos nuevos como
 \texttt{202.12.35.14} (7,3M, TCP 443) y \texttt{203.90.235.204} (5,6M, casi
 todo ICMP), y flujos GRE (protocolo 47) en \texttt{203.90.246.52} y
 \texttt{204.50.134.30}; en el d\'ia 26 los mayores eran
 \texttt{202.83.161.53} (16,2M, TCP 443) y \texttt{203.76.138.16} (5,2M, ICMP).
-El cambio es de destinos y, entre los grandes flujos, tambi\'en de mezcla de
-protocolos.
+En los flujos TCP el puerto destino dominante es 443 (HTTPS), seguido de 80 y,
+en menor medida, 182 y 993; ICMP y GRE no usan puertos de transporte. El cambio
+es de destinos y, entre los grandes flujos, tambi\'en de mezcla de protocolos.
 
 \begin{table}[H]
 \centering
@@ -312,7 +320,7 @@ actualizaci\'on paquete a paquete (diferencia relativa $7.75\times10^{-12}$) y
 reduce el n\'umero de actualizaciones al sketch. Entre d\'ias, el cambio de
 composici\'on es enorme comparado con la diferencia de volumen total, y solo se
 detecta con $\|a-b\|_1$; adem\'as es imprescindible usar la misma semilla y el
-mismo $k$ en ambos lados. La tabla exacta necesitar\'ia decenas de MiB por
+mismo $k$ en ambos lados. La tabla exacta necesitar\'ia entre 12 y 101 MiB por
 intervalo, mientras que dos sketches con $k=512$ ocupan solo 8 KiB.
 
 \end{document}

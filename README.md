@@ -55,6 +55,7 @@ Versiones usadas para generar los resultados del informe:
 - `scripts/graficar.py`: genera figuras PDF y tablas LaTeX a partir de los resultados.
 - `scripts/completar_informe.py`: reemplaza tokens del informe y la presentación.
 - `scripts/reproducir.sh`: compila, corre todos los experimentos y genera figuras/tablas.
+- `reproducir.sh`: wrapper de raíz que ejecuta `scripts/reproducir.sh`.
 - `docs/informe.tex`, `docs/presentacion.tex`: informe y presentación con los resultados.
 - `docs/figuras/`: figuras y tablas LaTeX generadas por `graficar.py`.
 - `docs/conclusiones.md`, `docs/RESULTADOS_NOTA.md`: resumen de resultados y comandos.
@@ -143,13 +144,13 @@ python3 scripts/error_summary.py exacto.csv sketch.csv
 
 ## Experimentos completos
 
-La forma recomendada es `scripts/reproducir.sh`, que compila, corre todo y genera
+La forma recomendada es `./reproducir.sh`, que compila, corre todo y genera
 las figuras/tablas. Las trazas deben estar en la raíz del repositorio como
 `traza25.bin`, `traza26.bin`, `traza30.bin` (o usar `TRACE_DIR`/`TRACE25`/
 `TRACE26`/`TRACE30`).
 
 ```bash
-./scripts/reproducir.sh
+./reproducir.sh
 ```
 
 Equivale a:
@@ -171,6 +172,9 @@ python3 scripts/graficar.py --outdir resultados_act2 --figdir docs/figuras
   `B ∈ {256,4096,65536}` y sin caché (sin caché sobre el primer intervalo).
 - Actividad 2.2: días 25-26 y 26-30 por intervalo y trazas completas,
   semillas iguales y distintas, y top IPs por contribución con protocolos/puertos.
+
+Las semillas usadas son `σ ∈ {1,2,3,4,5}` en la Actividad 2.1, `σ=42` en la
+Actividad 2.2 y `σ=43` para la prueba con semillas distintas por día.
 
 El procesamiento completo es costoso: con las tres trazas de 15 minutos puede
 tardar **varias horas**. `--jobs N` permite procesar varios experimentos en
