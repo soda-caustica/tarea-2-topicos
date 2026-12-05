@@ -43,10 +43,7 @@ int main(int argc, char** argv) {
     do {
         for (size_t t = 0; t < Ts.size(); t++) {
             uint64_t period_us = (uint64_t)Ts[t] * 1000000ULL;
-            long long q = 1;
-            if (r.ts_us >= t0) {
-                q = (long long)((r.ts_us - t0) / period_us) + 1;
-            }
+            long long q = intervalo_de(r.ts_us, t0, period_us);
             if ((long long)counts[t].size() < q) {
                 counts[t].resize(q, 0);
             }

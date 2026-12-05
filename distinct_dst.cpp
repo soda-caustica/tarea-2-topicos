@@ -32,10 +32,7 @@ int main(int argc, char** argv) {
     std::unordered_set<uint32_t> actual;
 
     do {
-        long long qq = 1;
-        if (r.ts_us >= t0) {
-            qq = (long long)((r.ts_us - t0) / period_us) + 1;
-        }
+        long long qq = intervalo_de(r.ts_us, t0, period_us);
         while (qq > q) {
             if ((long long)actual.size() > max_distintas) {
                 max_distintas = (long long)actual.size();

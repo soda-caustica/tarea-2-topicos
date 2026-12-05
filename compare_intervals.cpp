@@ -33,10 +33,7 @@ static void procesar(const char* path, long long T, int k, uint64_t sigma, int B
     long long NA = 0;
 
     do {
-        long long qq = 1;
-        if (r.ts_us >= t0) {
-            qq = (long long)((r.ts_us - t0) / period_us) + 1;
-        }
+        long long qq = intervalo_de(r.ts_us, t0, period_us);
         while (qq > q) {
             cache.flush(A);
             sketches.push_back(A);
@@ -83,7 +80,11 @@ int main(int argc, char** argv) {
 
     printf("q,NA,NB,Lhat,rhat\n");
     for (long long q = 1; q <= comunes; q++) {
-        double L = skA[q - 1].estimate_l1(skB[q - 1]);
+        // Con semillas distintas se usa la variante sin verificacion: justamente
+        // se quiere medir que pasa cuando no coinciden.
+        double L = (sigmaA == sigmaB)
+                       ? skA[q - 1].estimate_l1(skB[q - 1])
+                       : skA[q - 1].estimate_l1_sin_verificar(skB[q - 1]);
         long long n = NA[q - 1] + NB[q - 1];
         double r = (n > 0) ? L / (double)n : 0.0;
         printf("%lld,%lld,%lld,%.6f,%.6f\n", q, NA[q - 1], NB[q - 1], L, r);

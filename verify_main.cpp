@@ -21,6 +21,9 @@ int main() {
     std::cout << (v1 == v2 ? "OK: misma entrada entrega el mismo valor\n"
                           : "FAIL: la misma entrada difiere\n");
 
+    // 2b) valor de referencia de Mezclar(0)
+    printf("Mezclar(0) = 0x%016llX\n", (unsigned long long)splitmix64(0));
+
     // 3) mediana(|Cji|) ~ 1 sobre 1.000.000 de entradas
     int samples = 1000000;
     std::vector<double> absvals;
@@ -34,6 +37,10 @@ int main() {
     int mid = absvals.size() / 2;
     std::nth_element(absvals.begin(), absvals.begin() + mid, absvals.end());
     double med = absvals[mid];
+    if (samples % 2 == 0) {
+        double lo = *std::max_element(absvals.begin(), absvals.begin() + mid);
+        med = 0.5 * (lo + med);
+    }
     std::cout << "median(|Cji|) sobre " << samples << " entradas = " << med << "\n";
 
     // 3) single IP count c => estimate ~= c (against empty)

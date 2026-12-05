@@ -18,6 +18,7 @@ struct CauchySketch {
     void reset();
     void update(uint32_t ip, long long c);
     double estimate_l1(const CauchySketch& other) const;
+    double estimate_l1_sin_verificar(const CauchySketch& other) const;
 };
 
 #endif

@@ -17,4 +17,15 @@ struct Record {
 };
 #pragma pack(pop)
 
+// Intervalo q >= 1 al que pertenece ts_us, segun la pauta:
+//   intervalo 1: (t0, t0+T]  (el primer paquete, en t0, tambien va al 1)
+//   intervalo q: (t0+(q-1)T, t0+qT]
+// Es decir q = ceil((ts-t0)/T), con q = 1 para ts <= t0.
+inline long long intervalo_de(uint64_t ts_us, uint64_t t0, uint64_t period_us) {
+    if (ts_us <= t0) {
+        return 1;
+    }
+    return (long long)((ts_us - t0 + period_us - 1) / period_us);
+}
+
 #endif

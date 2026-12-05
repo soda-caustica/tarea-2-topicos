@@ -1,6 +1,8 @@
 #include "cauchy.h"
 #include <cmath>
 #include <algorithm>
+#include <cstdio>
+#include <cstdlib>
 
 uint64_t splitmix64(uint64_t x) {
     x = x + 0x9E3779B97F4A7C15ULL;
@@ -48,7 +50,36 @@ void CauchySketch::update(uint32_t ip, long long c) {
     }
 }
 
+// Mediana usual: para k impar, el elemento central; para k par, el promedio
+// de los dos elementos centrales.
+static double mediana(std::vector<double>& v) {
+    int n = (int)v.size();
+    if (n <= 0) {
+        return 0.0;
+    }
+    int mid = n / 2;
+    std::nth_element(v.begin(), v.begin() + mid, v.end());
+    double hi = v[mid];
+    if (n % 2 == 1) {
+        return hi;
+    }
+    double lo = *std::max_element(v.begin(), v.begin() + mid);
+    return 0.5 * (lo + hi);
+}
+
 double CauchySketch::estimate_l1(const CauchySketch& other) const {
+    if (k != other.k || sigma != other.sigma) {
+        std::fprintf(stderr,
+                     "EstimarDistancia exige el mismo k y la misma sigma\n");
+        std::exit(1);
+    }
+    return estimate_l1_sin_verificar(other);
+}
+
+// Variante sin la verificacion de sigma, usada solo en el experimento que
+// compara dos dias con semillas distintas para mostrar que el resultado deja
+// de ser valido.
+double CauchySketch::estimate_l1_sin_verificar(const CauchySketch& other) const {
     std::vector<double> vals;
     vals.resize(k);
     for (int j = 0; j < k; j++) {
@@ -56,7 +87,5 @@ double CauchySketch::estimate_l1(const CauchySketch& other) const {
         if (d < 0) d = -d;
         vals[j] = d;
     }
-    int mid = k / 2;
-    std::nth_element(vals.begin(), vals.begin() + mid, vals.end());
-    return vals[mid];
+    return mediana(vals);
 }

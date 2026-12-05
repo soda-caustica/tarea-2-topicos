@@ -42,19 +42,15 @@ int main(int argc, char** argv) {
 
     long long q = 1;
     long long NA = 0, NP = 0;
-    long long packets_total = 0, updates_total = 0;
+    long long updates_total = 0;
     long long seen = 0;
 
     printf("q,NA,NP,Lhat\n");
     do {
         uint64_t ts = r.ts_us;
-        long long qq = 1;
-        if (ts >= t0) {
-            qq = (long long)((ts - t0) / period_us) + 1;
-        }
+        long long qq = intervalo_de(ts, t0, period_us);
         while (qq > q) {
             cache.flush(A);
-            packets_total += cache.packets_seen;
             updates_total += cache.updates_done;
             if (q >= 2) {
                 double L = A.estimate_l1(P);
@@ -74,7 +70,6 @@ int main(int argc, char** argv) {
 
     if (cerrar) {
         cache.flush(A);
-        packets_total += cache.packets_seen;
         updates_total += cache.updates_done;
         if (q >= 2) {
             double L = A.estimate_l1(P);
@@ -83,10 +78,10 @@ int main(int argc, char** argv) {
     }
 
     fclose(f);
-    if (packets_total > 0) {
-        std::cerr << "paquetes=" << packets_total
+    if (seen > 0) {
+        std::cerr << "paquetes=" << seen
                   << " actualizaciones=" << updates_total
-                  << " phiB=" << (double)updates_total / (double)packets_total << "\n";
+                  << " phiB=" << (double)updates_total / (double)seen << "\n";
     }
     return 0;
 }

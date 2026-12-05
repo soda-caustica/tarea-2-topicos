@@ -28,8 +28,7 @@ struct Lector {
 
     long long intervalo() const {
         if (!has) return -1;
-        if (r.ts_us < t0) return 1;
-        return (long long)((r.ts_us - t0) / ((uint64_t)T * 1000000ULL)) + 1;
+        return intervalo_de(r.ts_us, t0, (uint64_t)T * 1000000ULL);
     }
 
     void avanzar() {

@@ -38,10 +38,7 @@ int main(int argc, char** argv) {
     printf("q,Nq,Nprev,Lq,rq\n");
     do {
         uint64_t ts = r.ts_us;
-        long long qq = 1;
-        if (ts >= t0) {
-            qq = (long long)((ts - t0) / period_us) + 1;
-        }
+        long long qq = intervalo_de(ts, t0, period_us);
         while (qq > q) {
             if (q >= 2) {
                 long long L = exact_l1(prev, cur);
