@@ -3,7 +3,7 @@
 
 #include <cstdint>
 
-// Registro binario de pcap2bin (Tarea 1), 24 bytes, little-endian.
+// Registro binario de pcap2bin, 24 bytes, little-endian.
 #pragma pack(push, 1)
 struct Record {
     uint64_t ts_us;

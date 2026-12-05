@@ -2,7 +2,7 @@
 
 ## Resultados de ejemplo (traza local, T=60 s, B=4096)
 
-Con `traza.bin` local (Tarea 1), usando el sketch de Cauchy con caché `B=4096` y `T=60 s`:
+Con `traza.bin` local, usando el sketch de Cauchy con caché `B=4096` y `T=60 s`:
 
 - Para `k=32` (5 semillas), el error relativo medio del estimador de `||a-b||_1` fue aproximadamente
   0.205–0.267 (p95 ~0.46–0.80), y la desviación estándar observada de `L̂/L` estuvo en ~0.19–0.30,

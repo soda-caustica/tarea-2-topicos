@@ -27,7 +27,7 @@ python3 error_summary.py exact_T60.csv sk_T60_k128_s42.csv
 ./top_contributors traza26.bin traza30.bin 30 > top_contrib.csv
 ```
 
-Los archivos `.bin` se generan con `pcap2bin` de la Tarea 1 y deben colocarse
+Los archivos `.bin` se generan con `pcap2bin` y deben colocarse
 como `traza25.bin`, `traza26.bin` y `traza30.bin`, o pasarse con las opciones
 `--trace25/--trace26/--trace30`.
 

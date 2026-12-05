@@ -14,7 +14,7 @@ Versiones usadas para generar los resultados del informe:
 - `python3` 3.14.8 (biblioteca estándar) para `run_experiments.py` y
   `error_summary.py`.
 - `matplotlib` 3.11.2 para `graficar.py` (figuras del informe).
-- Opcional: `pcap2bin` de la Tarea 1 para convertir los `.pcap.gz`.
+- Opcional: `pcap2bin` para convertir los `.pcap.gz`.
 - Opcional: `latexmk` 4.88 / `pdflatex` para compilar `informe.tex` y
   `presentacion.tex`.
 
@@ -58,7 +58,7 @@ make
 
 ## Trazas
 
-Los programas leen archivos binarios generados con `pcap2bin` de la Tarea 1
+Los programas leen archivos binarios generados con `pcap2bin`
 (registros de 24 bytes, sin cabecera). Las trazas **no** se incluyen en el repo
 por tamaño. Se usan las tres trazas MAWI del enunciado:
 
@@ -79,12 +79,12 @@ curl -L -C - --retry 20 --retry-delay 5 --retry-all-errors \
   -o 201801301400.pcap.gz "https://mawi.wide.ad.jp/mawi/samplepoint-F/2018/201801301400.pcap.gz"
 ```
 
-Convertirlas con `pcap2bin` (de la Tarea 1):
+Convertirlas con `pcap2bin`:
 
 ```bash
-zcat 201801251400.pcap.gz | ../Tarea_1/codigo_entregado/pcap2bin > traza25.bin
-zcat 201801261400.pcap.gz | ../Tarea_1/codigo_entregado/pcap2bin > traza26.bin
-zcat 201801301400.pcap.gz | ../Tarea_1/codigo_entregado/pcap2bin > traza30.bin
+zcat 201801251400.pcap.gz | pcap2bin > traza25.bin
+zcat 201801261400.pcap.gz | pcap2bin > traza26.bin
+zcat 201801301400.pcap.gz | pcap2bin > traza30.bin
 ```
 
 ## Uso
