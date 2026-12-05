@@ -8,6 +8,7 @@ import argparse
 import csv
 import math
 import os
+import re
 import sys
 
 import matplotlib
@@ -62,7 +63,11 @@ def figura_rq(outdir, figdir, Ts):
         if not (os.path.exists(ex) and os.path.exists(sk)):
             continue
         e = leer(ex)
-        s = {int(r["q"]): float(r["rhat"]) for r in leer(sk)}
+        # sketch_intervals emite q,NA,NP,Lhat; r_hat se obtiene de Lhat/(NA+NP).
+        s = {}
+        for r in leer(sk):
+            n = int(r["NA"]) + int(r["NP"])
+            s[int(r["q"])] = float(r["Lhat"]) / n if n > 0 else 0.0
         q = [int(r["q"]) for r in e]
         re = [float(r["rq"]) for r in e]
         rs = [s.get(x, float("nan")) for x in q]
@@ -73,7 +78,9 @@ def figura_rq(outdir, figdir, Ts):
         ax.set_ylabel(r"$r_q$")
         ax.grid(alpha=0.25)
         ax.set_ylim(0, 1)
-    axes[0, 0].legend(loc="best", fontsize=8)
+    h, l = axes[0, 0].get_legend_handles_labels()
+    if h:
+        axes[0, 0].legend(loc="best", fontsize=8)
     fig.tight_layout()
     fig.savefig(os.path.join(figdir, "fig_rq_T.pdf"))
     plt.close(fig)
@@ -175,22 +182,66 @@ def figura_top(outdir, figdir):
     plt.close(fig)
 
 
-def tablas(outdir, figdir):
+def leer_distinct(outdir, T):
+    """Devuelve (max_ips_distintas, MiB estimados) de distinct26_T*.txt."""
+    path = os.path.join(outdir, f"distinct26_T{T}.txt")
+    if not os.path.exists(path):
+        return None
+    with open(path) as f:
+        txt = f.read()
+    m = re.search(r"max_ips_distintas=(\d+)", txt)
+    n = re.search(r"memoria_estimada_MiB=([0-9.]+)", txt)
+    if not m or not n:
+        return None
+    return int(m.group(1)), float(n.group(1))
+
+
+def tablas(outdir, figdir, B):
+    cache_kb = B * 32.0 / 1024.0  # nodo ~16 B + puntero ~8 B + cubetas ~8 B
     act = os.path.join(outdir, "resumen_act21.csv")
     if os.path.exists(act):
         lineas = [
             r"\begin{tabular}{rrrrrrr}",
             r"\toprule",
-            r"$T$ (s) & $k$ & error medio & p95 & std$(\hat L/L)$ & $\pi/(2\sqrt{k})$ & memoria (KiB) \\",
+            r"$T$ (s) & $k$ & error medio & p95 & std$(\hat L/L)$ & $\pi/(2\sqrt{k})$ & mem. total (KiB) \\",
             r"\midrule",
         ]
         for r in leer(act):
+            total_kb = float(r["memoria_sketch_kb"]) + cache_kb
             lineas.append(
                 f"{r['T']} & {r['k']} & {float(r['error_medio']):.3f} & "
                 f"{float(r['p95']):.3f} & {float(r['std_Lhat_L']):.3f} & "
-                f"{float(r['pi_2sqrtk']):.3f} & {float(r['memoria_sketch_kb']):.1f} \\\\")
+                f"{float(r['pi_2sqrtk']):.3f} & {total_kb:.1f} \\\\")
         lineas += [r"\bottomrule", r"\end{tabular}", ""]
         guardar_tabla(os.path.join(figdir, "tabla_act21.tex"), "\n".join(lineas))
+
+    # Memoria del sketch + cache frente a la tabla hash exacta.
+    filas_mem = []
+    for T in (10, 30, 60, 120):
+        d = leer_distinct(outdir, T)
+        if d is None:
+            continue
+        ips, exact_mib = d
+        # El algoritmo mantiene dos sketches activos: 2k valores double.
+        sketch_kb = 2.0 * 512 * 8.0 / 1024.0
+        total_kb = sketch_kb + cache_kb
+        filas_mem.append((T, ips, exact_mib, sketch_kb, cache_kb, total_kb,
+                          exact_mib * 1024.0 / total_kb))
+    if filas_mem:
+        lineas = [
+            r"\begin{tabular}{rrrrrrr}",
+            r"\toprule",
+            r"$T$ (s) & IPs dest. & tabla exacta (MiB) & sketch $2k$ doubles (KiB) & "
+            r"cach\'e (KiB) & total (KiB) & raz\'on \\",
+            r"\midrule",
+        ]
+        for T, ips, exact_mib, sk, ck, tot, raz in filas_mem:
+            lineas.append(
+                f"{T} & {ips:,} & {exact_mib:.1f} & {sk:.1f} & {ck:.1f} & "
+                f"{tot:.1f} & {raz:,.0f}$\\times$ \\\\")
+        lineas += [r"\bottomrule", r"\end{tabular}", ""]
+        guardar_tabla(os.path.join(figdir, "tabla_memoria.tex"),
+                      "\n".join(lineas))
 
     cache = os.path.join(outdir, "cache_throughput.csv")
     if os.path.exists(cache):
@@ -230,16 +281,17 @@ def tablas(outdir, figdir):
         with open(info) as f:
             for line in f:
                 p = line.strip().split(",")
-                if len(p) == 4 and p[0].isdigit():
+                if len(p) == 5 and p[0].isdigit():
                     filas.append(p)
         lineas = [
-            r"\begin{tabular}{rrrr}",
+            r"\begin{tabular}{rrrrr}",
             r"\toprule",
-            r"$T$ (s) & $Q$ & comparaciones & $N_1$ \\",
+            r"$T$ (s) & $Q$ & $Q-2$ & emitidas & $N_1$ \\",
             r"\midrule",
         ]
         for p in filas:
-            lineas.append(f"{p[0]} & {p[1]} & {p[2]} & {int(p[3]):,} \\\\")
+            lineas.append(
+                f"{p[0]} & {p[1]} & {p[2]} & {p[3]} & {int(p[4]):,} \\\\")
         lineas += [r"\bottomrule", r"\end{tabular}", ""]
         guardar_tabla(os.path.join(figdir, "tabla_intervalos.tex"), "\n".join(lineas))
 
@@ -266,6 +318,7 @@ def main():
     ap.add_argument("--outdir", default="resultados_act2")
     ap.add_argument("--figdir", default="figuras")
     ap.add_argument("--Ts", default="10,30,60,120")
+    ap.add_argument("--B", type=int, default=4096)
     args = ap.parse_args()
     Ts = [int(x) for x in args.Ts.split(",")]
     os.makedirs(args.figdir, exist_ok=True)
@@ -274,7 +327,7 @@ def main():
     figura_dias(args.outdir, args.figdir)
     figura_r_dias(args.outdir, args.figdir)
     figura_top(args.outdir, args.figdir)
-    tablas(args.outdir, args.figdir)
+    tablas(args.outdir, args.figdir, args.B)
     print("figuras y tablas en", args.figdir)
     return 0
 

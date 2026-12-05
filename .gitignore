@@ -36,3 +36,6 @@ traza_scan.bin
 *.toc
 *.vrb
 *.synctex.gz
+*.fdb_latexmk
+*.fls
+*.xdv

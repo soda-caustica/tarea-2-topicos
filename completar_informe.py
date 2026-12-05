@@ -77,22 +77,38 @@ def cargar(outdir):
         if "25-26" in filas:
             d["_ratio_intervalo_2526"] = float(filas["25-26"]["L_sobre_difN_medio"])
 
-    # Trazas completas.
+    # Trazas completas: Lhat, L exacto y error relativo.
     completas = {}
+    exactos_full = {}
     for par in ("25_26", "26_30"):
         p = os.path.join(outdir, f"completa_{par}.csv")
         if os.path.exists(p):
             completas[par] = leer_csv(p)[0]
-    if "25_26" in completas:
-        r = completas["25_26"]
-        d["FULL2526"] = (f"{millones(float(r['Lhat']))} de paquetes "
-                         f"($|N_A-N_B|={int(r['abs_diff_N']):,}$)")
+        pt = os.path.join(outdir, f"top_{par}.txt")
+        if os.path.exists(pt):
+            m = re.search(r"Ltotal=([0-9]+)", leer_texto(pt))
+            if m:
+                exactos_full[par] = int(m.group(1))
+    for par, clave in (("25_26", "FULL2526"), ("26_30", "FULL2630")):
+        if par not in completas:
+            continue
+        r = completas[par]
+        lh = float(r["Lhat"])
         dif = abs(int(r["abs_diff_N"]))
-        d["RATIO2526"] = sci_latex(float(r["Lhat"]) / max(1, dif))
-    if "26_30" in completas:
-        r = completas["26_30"]
-        d["FULL2630"] = (f"{millones(float(r['Lhat']))} de paquetes "
-                         f"($|N_A-N_B|={int(r['abs_diff_N']):,}$)")
+        ex = exactos_full.get(par)
+        if ex:
+            err = abs(lh - ex) / float(ex)
+            d[clave] = (f"${lh/1e6:.1f}$ millones "
+                        f"(exacto ${ex/1e6:.1f}$, error {pct(err)}; "
+                        f"$|N_A-N_B|={dif:,}$)")
+        else:
+            d[clave] = f"{millones(lh)} ($|N_A-N_B|={dif:,}$)"
+    if "25_26" in completas and "25_26" in exactos_full:
+        r = completas["25_26"]
+        dif = abs(int(r["abs_diff_N"]))
+        ex = exactos_full["25_26"]
+        d["RATIO2526"] = (f"${ex/max(1, dif):.1f}$ con el exacto "
+                          f"($\\hat L/|N_A-N_B|={float(r['Lhat'])/max(1, dif):.1f}$)")
 
     # Semillas distintas: ultima linea del resumen.
     txt = os.path.join(outdir, "resumen_dias.txt")
@@ -113,21 +129,36 @@ def cargar(outdir):
                 for r in filas[:3])
             d["TOP_IPS"] = tres
             total_top = sum(int(r["contrib"]) for r in filas)
-            linea_l = ""
+            solo26 = sum(int(r["contrib"]) for r in filas
+                         if int(r["ca"]) > 0 and int(r["cb"]) == 0)
+            solo30 = sum(int(r["contrib"]) for r in filas
+                         if int(r["ca"]) == 0 and int(r["cb"]) > 0)
+            n26 = sum(1 for r in filas
+                      if int(r["ca"]) > 0 and int(r["cb"]) == 0)
+            n30 = sum(1 for r in filas
+                      if int(r["ca"]) == 0 and int(r["cb"]) > 0)
+            total = 0
             ptxt = os.path.join(outdir, "top_26_30.txt")
             if os.path.exists(ptxt):
                 m = re.search(r"Ltotal=([0-9]+)", leer_texto(ptxt))
                 if m:
                     total = int(m.group(1))
-                    d["_top_frac"] = total_top / max(1, total)
-                    linea_l = f" del total de {millones(total)}"
+            frac = total_top / max(1, total)
+            d["_top_frac"] = frac
             d["DIA30_TEXTO"] = (
-                "El dia 30 tiene 93.170.763 paquetes (9\\% menos que el dia 26); "
-                f"las IPs de la tabla concentran el {pct(d.get('_top_frac', 0.0), 0)}"
-                f"{linea_l}. En el dia 26 el trafico de esos destinos es "
-                "mayoritariamente TCP al puerto 443, mientras que en el dia 30 "
-                "aparecen destinos nuevos con el mismo perfil de puertos: el "
-                "cambio es de destinos, no de tipo de trafico.")
+                "El d\\'ia 30 tiene 93.170.763 paquetes (8,8\\% menos que el "
+                "d\\'ia 26), pero $L\\approx"
+                f"{total/1e6:.0f}$ millones. Las 20 IPs de la tabla concentran "
+                f"el {pct(frac, 0)} de $L$; {n26} aparecen solo el d\\'ia 26 "
+                f"({solo26/1e6:.1f}M de contribuci\\'on) y {n30} solo el d\\'ia 30 "
+                f"({solo30/1e6:.1f}M). En el d\\'ia 30 aparecen destinos nuevos "
+                "como \\texttt{202.12.35.14} (7,3M, TCP 443) y "
+                "\\texttt{203.90.235.204} (5,6M, casi todo ICMP), y flujos GRE "
+                "(protocolo 47) en \\texttt{203.90.246.52} y "
+                "\\texttt{204.50.134.30}; en el d\\'ia 26 los mayores eran "
+                "\\texttt{202.83.161.53} (16,2M, TCP 443) y "
+                "\\texttt{203.76.138.16} (5,2M, ICMP). El cambio es de destinos "
+                "y, entre los grandes flujos, tambi\\'en de mezcla de protocolos.")
 
     # Conclusiones armadas con las cifras anteriores.
     if all(x in d for x in ("ERR32", "ERR128", "ERR512")):

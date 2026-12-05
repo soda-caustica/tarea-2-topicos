@@ -169,15 +169,26 @@ def actividad_21(trace26, outdir, Ts, ks, semillas, B, jobs, force):
             rf.write(f"{r[0]},{r[1]},{r[2]:.6f},{r[3]:.6f},{r[4]:.6f},"
                      f"{r[5]:.6f},{r[6]:.3f}\n")
 
-    # Duracion, Q y comparaciones por T.
+    # Duracion, Q, comparaciones y filas realmente emitidas por el sketch.
+    emitidas = {}
+    for T in Ts:
+        sk = os.path.join(outdir, f"sk_T{T}_k{ks[0]}_s{semillas[0]}.csv")
+        with open(sk) as f:
+            emitidas[T] = sum(1 for _ in f) - 1  # sin cabecera
+        if emitidas[T] != info["T"][T]["comparaciones"]:
+            raise SystemExit(
+                f"T={T}: se emitieron {emitidas[T]} comparaciones y se esperaban "
+                f"{info['T'][T]['comparaciones']} (Q-2)")
     with open(os.path.join(outdir, "intervalos_info.txt"), "w") as f:
         f.write(f"paquetes={info['total']}\nduracion_s={info['duracion']:.3f}\n")
-        f.write("T,Q,comparaciones,N1\n")
+        f.write("T,Q,comparaciones,emitidas,N1\n")
         for T in Ts:
             d = info["T"][T]
-            f.write(f"{T},{d['Q']},{d['comparaciones']},{d['N1']}\n")
-    correr(["./distinct_dst", trace26, "60"],
-           stdout_path=os.path.join(outdir, "distinct26_T60.txt"))
+            f.write(f"{T},{d['Q']},{d['comparaciones']},{emitidas[T]},{d['N1']}\n")
+    # Memoria maxima de la tabla exacta para cada T (IPs destino distintas).
+    for T in Ts:
+        correr(["./distinct_dst", trace26, str(T)],
+               stdout_path=os.path.join(outdir, f"distinct26_T{T}.txt"))
     return info
 
 
@@ -217,7 +228,7 @@ def cache_throughput(trace26, outdir, info, sigma, B, jobs):
         sk = os.path.join(outdir, f"cacheperf_T60_k512_B{b}.csv")
         err = os.path.join(outdir, f"cacheperf_T60_k512_B{b}.stderr")
         dt, stderr = correr(["./sketch_intervals", trace26, str(T), str(k),
-                             str(sigma), str(b)], stdout_path=sk, stderr_path=err)
+                             str(sigma), str(b), "0", "1"], stdout_path=sk, stderr_path=err)
         return b, "traza completa", total, parse_phi(stderr), dt, total / dt
 
     def sin_cache():
@@ -262,6 +273,10 @@ def comparar_dias(outdir, trace25, trace26, trace30, B, sigma, jobs):
     pares = [("25", "26", trace25, trace26), ("26", "30", trace26, trace30)]
 
     tareas = []
+    tareas.append(("./trace_info", [trace25],
+                   os.path.join(outdir, "info_traza25.txt"), None))
+    tareas.append(("./trace_info", [trace30],
+                   os.path.join(outdir, "info_traza30.txt"), None))
     tareas.append(("./exact_ref", [trace25, str(T)], exactos["25"], None))
     tareas.append(("./exact_ref", [trace26, str(T)], exactos["26"], None))
     tareas.append(("./exact_ref", [trace30, str(T)], exactos["30"], None))

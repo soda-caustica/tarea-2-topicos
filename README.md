@@ -8,11 +8,15 @@ figuras/tablas del informe.
 
 ## Requisitos
 
-- `g++` con C++17.
-- `python3` (biblioteca estándar) para `run_experiments.py` y `error_summary.py`.
-- `python3` con `matplotlib` para `graficar.py` (figuras del informe).
+Versiones usadas para generar los resultados del informe:
+
+- `g++` (GCC) 15.3.1 con C++17; cualquier GCC/Clang reciente con C++17 sirve.
+- `python3` 3.14.8 (biblioteca estándar) para `run_experiments.py` y
+  `error_summary.py`.
+- `matplotlib` 3.11.2 para `graficar.py` (figuras del informe).
 - Opcional: `pcap2bin` de la Tarea 1 para convertir los `.pcap.gz`.
-- Opcional: `latexmk`/`pdflatex` para compilar `informe.tex` y `presentacion.tex`.
+- Opcional: `latexmk` 4.88 / `pdflatex` para compilar `informe.tex` y
+  `presentacion.tex`.
 
 ## Archivos
 
